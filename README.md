@@ -1,1 +1,1 @@
-# liuseroj-pulic-cdn
+liuseroj-public-cdn
