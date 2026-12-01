@@ -1,0 +1,78 @@
+/* 图形验证码外观：输入框 + 右侧小图，悬停提示「换一张」（登录 / 注册共用） */
+.lg-cap {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.lg-cap > .ui.input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.lg-cap-img {
+  position: relative;
+  flex: 0 0 auto;
+  width: 118px;
+  padding: 0;
+  border: 1px solid rgba(34, 36, 38, .15);
+  border-radius: 4px;
+  background: #f7f7f7;
+  overflow: hidden;
+  cursor: pointer;
+  line-height: 0;
+  outline: none;
+  transition: border-color .15s;
+}
+
+.lg-cap-img:hover,
+.lg-cap-img:focus-visible {
+  border-color: #2185d0;
+}
+
+.lg-cap-img > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.lg-cap-tip {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1;
+  color: #fff;
+  background: rgba(0, 0, 0, .45);
+  opacity: 0;
+  transition: opacity .15s;
+}
+
+.lg-cap-img:hover .lg-cap-tip,
+.lg-cap-img:focus-visible .lg-cap-tip {
+  opacity: 1;
+}
+
+html.oj-dark .lg-cap-img {
+  background: #2b2f33;
+  border-color: rgba(255, 255, 255, .18);
+}
+
+html.oj-dark .lg-cap-img:hover,
+html.oj-dark .lg-cap-img:focus-visible {
+  border-color: #4fa8e0;
+}
+
+@media (max-width: 480px) {
+  .lg-cap-img {
+    width: 104px;
+  }
+}

@@ -1,0 +1,148 @@
+/* Markdown 编辑器（CasketStar）通用容器：粘贴板 / 题解 / 其他投稿页复用 */
+
+.md-editor {
+  --md-h: 640px;
+  position: relative;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  background: #fff;
+  overflow: hidden;
+  height: var(--md-h);
+}
+
+/* 编辑器没挂载起来时的原生 textarea 回退 */
+.md-editor > textarea.md-editor-native {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100% !important;
+  height: 100% !important;
+  max-height: none !important;
+  border: none !important;
+  outline: none;
+  padding: 12px !important;
+  font-family: 'Fira Mono', Consolas, Monaco, monospace !important;
+  font-size: 13px !important;
+  line-height: 1.55;
+  resize: none !important;
+  background: #fafafa;
+}
+.md-editor.md-editor--native > textarea.md-editor-native {
+  display: block !important;
+}
+
+.md-editor-mount {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #fff;
+}
+.md-editor-mount .cs-main {
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+}
+/* 固定高度下让编辑区 / 预览区各自内部滚动；否则内容会把卡片撑破、滚动条消失 */
+.md-editor-mount .cs-content {
+  min-height: 0;
+  flex: 1 1 0;
+  overflow: hidden;
+}
+.md-editor-mount .cs-editor { height: 100%; min-height: 0; overflow: hidden; }
+.md-editor-mount .cs-viewer { height: 100%; min-height: 0; overflow: auto; }
+.md-editor-mount .cm-editor { height: 100%; min-height: 0; }
+.md-editor-mount .cm-scroller { height: 100%; min-height: 0; overflow: auto; }
+.md-editor-mount .cm-scroller::-webkit-scrollbar,
+.md-editor-mount .cs-viewer::-webkit-scrollbar { width: 10px; height: 10px; }
+.md-editor-mount .cm-scroller::-webkit-scrollbar-thumb,
+.md-editor-mount .cs-viewer::-webkit-scrollbar-thumb {
+  background: #d3d8e0;
+  border: 2px solid #fff;
+  border-radius: 6px;
+}
+.md-editor-mount .cm-scroller::-webkit-scrollbar-thumb:hover,
+.md-editor-mount .cs-viewer::-webkit-scrollbar-thumb:hover { background: #aeb7c4; }
+
+/* 工具栏必须压在编辑区之上，否则全屏后工具栏被编辑区盖住、退出按钮点不到 */
+.md-editor-mount .cs-header { position: relative; z-index: 3; }
+.md-editor-mount .cs-content { position: relative; z-index: 1; }
+
+/* 暗色模式（站点用 html.oj-dark 切换） */
+html.oj-dark .md-editor {
+  border-color: #4d4d4d;
+  background: #282c2e;
+}
+html.oj-dark .md-editor > textarea.md-editor-native {
+  background: #454545 !important;
+  color: #fff !important;
+}
+html.oj-dark .md-editor-mount { background: #282c2e; }
+html.oj-dark .md-editor-mount .cs-main { background: #282c2e; color: #d9dfe7; }
+html.oj-dark .md-editor-mount .cs-header { background: #33383a; border-bottom-color: #4d4d4d; }
+html.oj-dark .md-editor-mount .cs-toolbar { background: #33383a; color: #b9c2cc; }
+html.oj-dark .md-editor-mount .cs-tooltip { background: #1e2224; color: #d9dfe7; }
+html.oj-dark .md-editor-mount .cm-editor { background: #1e2224; color: #d9dfe7; }
+html.oj-dark .md-editor-mount .cm-editor ::selection { background: rgba(80, 140, 220, 0.35); }
+html.oj-dark .md-editor-mount .cm-gutters { background: #24282a; color: #8a929b; border-right-color: #3a3f42; }
+html.oj-dark .md-editor-mount .cm-activeLine,
+html.oj-dark .md-editor-mount .cm-activeLineGutter { background: #2c3134; }
+html.oj-dark .md-editor-mount .cs-viewer { background: #282c2e; color: #d9dfe7; }
+html.oj-dark .md-editor-mount .cs-footer {
+  background: #33383a;
+  color: #b9c2cc;
+  border-top-color: #4d4d4d;
+}
+html.oj-dark .md-editor-mount .cs-footer-button { color: #b9c2cc; }
+html.oj-dark .md-editor-mount .cm-scroller::-webkit-scrollbar-thumb,
+html.oj-dark .md-editor-mount .cs-viewer::-webkit-scrollbar-thumb {
+  background: #4d555e;
+  border-color: #1e2224;
+}
+
+/* 全屏：锁住页面滚动；站点 .pusher 自带 z-index:2 层叠上下文，必须一起抬高 */
+html.casket-fullscreen,
+html.casket-fullscreen body { overflow: hidden !important; }
+html.casket-fullscreen .pusher {
+  z-index: 100001;
+  overflow: visible;
+}
+html.casket-fullscreen #oj-sider,
+html.casket-fullscreen #page-header,
+html.casket-fullscreen #back-to-top,
+html.casket-fullscreen .oj-sider-toggle { visibility: hidden !important; }
+
+.casket .cs-dialog-container { z-index: 100002 !important; }
+
+/* 自动保存弹窗暗色适配（编辑器自带主题只有 light） */
+html.oj-dark .casket .cs-dialog {
+  background-color: #282c2e;
+  color: #d9dfe7;
+}
+html.oj-dark .casket .cs-dialog-header {
+  border-bottom-color: #4d4d4d;
+  color: #d9dfe7;
+}
+html.oj-dark .casket .cs-dialog-sidebar { border-right-color: #4d4d4d; }
+html.oj-dark .casket .cs-dialog-timeline-item:hover { background-color: #34393c; }
+html.oj-dark .casket .cs-dialog-timeline-item-selected { background-color: #3c4347; }
+html.oj-dark .casket .cs-dialog-timeline-time { color: #d9dfe7; }
+html.oj-dark .casket .cs-dialog-timeline-path,
+html.oj-dark .casket .cs-dialog-timeline-empty { color: #8b949d; }
+html.oj-dark .casket .cs-dialog-preview-time {
+  color: #d9dfe7;
+  border-bottom-color: #4d4d4d;
+}
+html.oj-dark .casket .cs-dialog-preview-path,
+html.oj-dark .casket .cs-dialog-preview-empty { color: #8b949d; }
+html.oj-dark .casket .cs-dialog-preview-body,
+html.oj-dark .casket .cs-dialog-view { color: #d9dfe7; }
+html.oj-dark .casket .cs-dialog .cs-close-container { color: #d9dfe7; }
+
+@media only screen and (max-width: 767px) {
+  .md-editor { height: min(var(--md-h), 420px); }
+}

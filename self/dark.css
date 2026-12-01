@@ -1,0 +1,882 @@
+/* syzoj dark theme */
+/* 导航栏 */
+
+body {
+  background-image: none !important; /* 在暗色模式下移除背景图像 */
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+div.ui.fixed.borderless.menu,
+div.ui.fixed.borderless.menu a {
+    background-color: #212529 !important;
+    color: #d9dfe7; !important;
+}
+
+.ui.tabular.menu .active.item {   /*user界面的选中tab */
+  background-color: #282c2e !important;
+  color: #d9dfe7 !important;
+}
+
+.ui.tabular.menu .item {   /*user界面的tab */
+  color: #d9dfe7 !important;
+}
+
+div.ui.menu a.item {
+    transition: .1s;
+}
+div.ui.menu a.item:hover {
+    background-color: #444 !important;
+}
+div.ui.menu a.item.active {
+    background-color: #555 !important;
+}
+a.header > img {
+    filter: invert(-1);
+}
+div.ui.menu div.right.menu a.button {
+  background-color: #444 !important;
+}
+
+div.ui.menu div.right.menu a.button.primary {
+  background-color: #2789d3 !important;
+}
+
+div.menu.fixed div.right.menu div.menu {
+  background-color: #222 !important;
+}
+
+div.menu.fixed div.right.menu div.menu a.item {
+  background-color: #222 !important;
+  border: none !important;
+  color: #bbb !important;
+}
+
+/* 更多的下拉菜单 */
+.ui.simple.dropdown.item .menu   {
+  background-color: #222 !important;
+}
+.ui.simple.dropdown.item .menu .item   {
+  background-color: #282c2e!important;
+  border: none !important;
+  color: #d9dfe7 !important;
+}
+
+.ui.menu .ui.dropdown .menu>.item:hover{ /*下拉菜单*/
+  background-color: #444 !important;
+  border: none !important;
+  color: #d9dfe7 !important;
+}
+
+/* 页面文字及背景 */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+body,
+th,
+td,
+table,
+label,
+div.column,
+div.header,
+div.description,
+div.date,
+card.p,
+p,
+b,
+li,
+a.header,
+a.description,
+div.title {
+    color: #fff !important;
+}
+
+body {
+    margin: 0px;
+   padding: 0px;
+   overflow-x: hidden;
+   min-width: 320px;
+   background: #282c2e               ;
+   font-family: 'Lato', 'Helvetica Neue', Arial, Helvetica, sans-serif;
+   font-size: 14px;
+   line-height: 1.4285em;
+   color: rgba(255, 255, 255, 0.87);
+   font-smoothing: antialiased;
+   opacity: 0.9;
+}
+.ui.header.top,
+.ui.block.header,
+div.pagination,
+div.selection,
+.ui.card,
+input,
+div.message,
+div.meta {
+    background-color: #454545 !important;
+    color: #bbb !important
+}
+div.pagination > a {
+    color: #aaa !important;
+}
+.ui.segment,
+.ui.table,
+tbody,
+thead,
+td,
+th{
+    background-color: #44444400 !important;
+    color: #fff !important;
+}
+.ui.footer {
+    background-color: #212529 !important;
+}
+div.accordion {
+    background-color: #44444400 !important;
+}
+div.ui.header {
+    color: #66ccff !important;
+}
+span.date {
+    color: #bbb !important;
+}
+div.actions > a {
+    color: #fff !important;
+}
+
+/* 各类超链接 */
+a {
+    color: #66ccff;
+}
+a.item {
+    color: #000 !important;
+}
+div.tabular a.item {
+    color: #eee !important;
+}
+div.menu a.item {
+    color: #d9dfe7 !important;
+}
+a.black-link,
+th.one.wide {
+    color: #fff !important;
+}
+
+a.author {
+    color: #33aacc !important;
+}
+
+/* 比赛 1A 底色 */
+td[style="background: rgb(244, 255, 245); "] {
+    background-color: #3d3d3d !important;
+}
+
+/* 「一言」的来源 */
+#hitokoto-from {
+    color: #ddd !important;
+}
+
+
+/* 代码显示框 */
+code {
+    color: #ccc !important;
+}
+.pl-p,
+.pl-n {
+    color: #cccccc !important;
+}
+
+/* 评测状态 */
+span.status.accepted,
+span.score.score_10 {
+    color: #00d000 !important;
+}
+span.status.wrong_answer {
+    color: red !important;
+}
+span.status.runtime_error,
+span.status.invalid_interaction,
+span.status.file_error {
+    color: #bb54ee !important;
+}
+span.status.time_limit_exceeded,
+span.status.memory_limit_exceeded,
+span.status.output_limit_exceeded {
+    color: #f4a460 !important;
+}
+span.status.compile_error {
+    color: color: rgb(0, 68, 136); !important;
+}
+span.status.partially_correct {
+    color: cyan !important;
+}
+span.status.running{
+    color: rgb(102, 204, 255) !important;
+}
+span.status.skipped,
+span.status.waiting{
+    color: #aaa !important;
+}
+
+/* 按钮增加透明度, 防止颜色太突出 */
+/*a.ui.button {
+    opacity: 0.85;
+}
+*/
+/* 标签及显示分类标签 */
+span.ui.label {
+    background-color: #666;
+    color: #eee;
+}
+#show_tag_title_div {
+    background-color: #454545;
+}
+#show_tag_button {
+    color: #bbb !important;
+}
+i.search.icon {
+    color: #eee !important;
+}
+.ui.toggle.checkbox input:checked ~ label,
+.ui.toggle.checkbox input:focus:checked ~ label {
+    color: #bbb !important;
+}
+
+/*/* 页面右上角, 功能性按钮 */
+form[action="/find_user"] button {
+    color: #eee !important;
+    background-color: #5f5f5f !important;
+}
+form[action="/find_user"] button:hover {
+    color: #eee !important;
+    background-color: #555 !important;
+}*/
+#add_problem_dropdown {
+    background-color: #5f5f5f !important;
+    color: #fff !important;
+}
+#add_problem_dropdown:hover {
+    background-color: #555 !important;
+}
+
+/* textarea */
+textarea.markdown-edit,
+textarea.run_code_stdin,
+textarea.run_code_stdout,
+textarea#feed-content,
+textarea[name="comment"] {
+    background-color: #454545 !important;
+    color: #fff !important;
+}
+textarea[name="edit"] {
+    background-color: #454545 !important;
+    color: #fff !important;
+}
+
+/* 选择栏 */
+div.menu > div.item[data-value] {
+    background-color: #454545 !important;
+    border-top: 1px solid #3d3d3d !important;
+    color: #fff !important;
+    transition: 0.1s ease;
+}
+div.menu > div.item[data-value]:hover {
+    background-color: #666 !important;
+}
+div.results {
+    background-color: #454545 !important;
+    color: #eee !important;
+}
+a.result:hover,
+a.result.active {
+    background-color: #666 !important;
+}
+div.menu.transition:not(.pagination),
+div.menu.transition:not(.pagination) > a {
+    background-color: #444 !important;
+    color: #eee !important;
+}
+div.menu:not(.pagination) > a.item {
+    /*background-color: #333 !important;*/
+    background-color: #282c2e !important;
+    transition: .1s;
+}
+div.menu:not(.pagination) > a.item:hover {
+    background-color: #555 !important;
+}
+
+/* 个人中心 */
+#user_card div.content {
+    background-color: #2d2d2d !important;
+    color: #fff !important;
+}
+#user_card div.header,
+#user_card div.meta,
+#user_card a.group, span.meta {
+    color: #fff !important;
+}
+#user_card div.extra.content > a {
+    color: #fff !important;
+}
+#user_card div.extra.content > a:hover {
+    color: #1e70bf !important;
+}
+
+/* 表格 */
+.ui.celled.table tr td,
+.ui.celled.table tr th {
+    border-right: 1px solid #888 !important;
+    border-bottom: 1px solid #888 !important;
+}
+.ui.celled.table td:first-child,
+.ui.celled.table th:first-child {
+    border-left: 1px solid #888 !important;
+}
+.ui.celled.table tr th {
+    background-color: #454545 !important;
+    border-top: 1px solid #888 !important;
+    border-radius: 0px !important;
+}
+
+/* 主页、题库、作业、比赛和讨论的表格 */
+.ui.basic.table tr td,
+.ui.basic.table tr th {
+    border-bottom: 1px solid #4f4f4f !important;
+}
+
+.ui.basic.table tr th {  
+    background-color: transparent; !important;
+    border-radius: 0px !important;
+}
+.ui.basic.table tr:last-child>td {
+    border-bottom: none!important; /* 最后一行不显示下划线 */
+}
+
+/* 比赛中的‘提交时间’ */
+div.submit_time {
+    color: #888 !important;
+}
+
+/* segment */
+div.segment {
+    border-color: #555 !important;
+}
+div.accordion {
+    box-shadow: 0px 0px 1px 1px #555 !important;
+}
+div.segment,
+.ui.top.attached.block.header,
+.ui.block.header  {
+    border-color:#0D0C0B; !important;
+}
+
+/* div.message */
+div.message .header,
+div.message .description {
+    color: #fff !important;
+}
+
+/* 登录界面的按钮 */
+div #login {
+    background-color: #666 !important;
+    color: #eee !important;
+}
+
+/* 后台管理 中的内容 */
+div.statistic > div.value,
+div.statistic > div.label {
+    color: #eee !important;
+}
+
+/* 重新评测 按钮及界面(图标) */
+#rejudge-button{
+    color: #ddd !important;
+}
+#modal-rejudge i{
+    color: #ddd !important;
+}
+#modal-rejudge a.green,
+#modal-rejudge a.green i{
+    color: #2ecc40 !important;
+}
+#skip-button{
+    color: #ddd !important;
+}
+
+
+/* 讨论中 divider */
+i.divider{
+    color: #eee !important;
+}
+.gcs-radius{
+    width: 140px;
+    height: 140px;
+    line-height: 115px;
+    background: #3b3b3b !important;
+    text-decoration: none;
+    color:blue !important;
+    border-radius: 70px;
+    text-align: center;
+    display: inline-block;
+    font-size:40px;
+    font-weight: 800;
+    border:10px solid rgb(32, 32, 32) !important;
+}
+
+.hljs {
+    display: block;
+  overflow-x: auto;
+  padding: .5em;
+  background: #444 !important
+}
+
+.hljs-keyword,.hljs-link,.hljs-literal,.hljs-section,.hljs-selector-tag {
+  color: #fff !important
+}
+
+.hljs,.hljs-subst {
+  color: #ddd !important
+}
+
+.hljs-addition,.hljs-attribute,.hljs-built_in,.hljs-bullet,.hljs-name,.hljs-string,.hljs-symbol,.hljs-template-tag,.hljs-template-variable,.hljs-title,.hljs-type,.hljs-variable {
+  color: #d88 !important
+}
+
+.hljs-comment,.hljs-deletion,.hljs-meta,.hljs-quote {
+  color: #777 !important
+}
+
+.hljs-doctag,.hljs-keyword,.hljs-literal,.hljs-name,.hljs-section,.hljs-selector-tag,.hljs-strong,.hljs-title,.hljs-type {
+  font-weight: 700 !important
+}
+
+.hljs-emphasis {
+  font-style: italic !important
+}
+
+
+#testcase-menu {
+    background-color: #1f2021;
+    color: #fff !important;
+}
+
+/*.margin-view-overlays,.minimap,.monaco-scrollable-element {
+    background-color: #333333;
+}
+*/
+/* code tag */
+:not(pre) > code {
+    display: inline-block;
+    font-size: 0.94em;
+    font-weight: bold;
+    padding: 0 1px;
+    /* vertical-align: bottom; */
+}
+
+code {
+    font-family: "Fira Mono","Monaco","Menlo","Ubuntu Mono","Consolas","source-code-pro", monospace;
+}
+
+/*用户文件界面的图标*/
+i.icon.share:before,
+i.icon.download:before,
+i.icon.trash:before{
+    background-color: #44444400 !important;
+    color: #d9dfe7 !important;
+}
+/*没有提交时的白边*/
+div#empty-table {
+    border: none !important; /* 移除所有边框 */
+    margin: 0; /* 去掉外边距 */
+    padding: 0; /* 去掉内边距 */
+    background: none;
+}
+
+/*上传头像的框框*/
+.ui.small.modal>.header:not(.ui)  {
+    background-color:#3a3a3a !important ;
+}
+
+.ui.modal>.content,
+.ui.modal>.header {
+   background-color: #282c2e !important; 
+}
+/* 头像第三栏(取消,确定)*/
+#img_actions {
+    background-color:#262626 !important;
+}
+
+#mytr:hover
+{
+    background-color: #3a3a3a !important;
+}
+
+.ui.container {
+     background-color:  transparent !important;
+}
+
+/*移动端侧边栏*/
+.ui.vertical.menu {
+    background-color :#282c2e !important;
+}
+body.pushable {
+    background: #282c2e!important;
+}
+
+
+/* 针对选择题插件的暗色适配 */
+.choice-row {
+    background-color: #2d2d2d !important; /* 覆盖原本的 #fff */
+    border-color: #444 !important;
+    color: #eee !important;
+}
+
+.choice-row:hover {
+    background-color: #383838 !important;
+    border-color: #555 !important;
+}
+
+.choice-row.active {
+    background-color: #2c3e50 !important; /* 深蓝色视觉反馈 */
+    border-color: #3498db !important;
+}
+
+/* 适配代码块 */
+.font-content .code-box {
+    background-color: #1e1e1e !important;
+    border-color: #333 !important;
+}
+.code-box .line-numbers {
+    background-color: #252525 !important;
+}
+
+/* 添加到 /self/dark.css 中 */
+.section-header {
+    background: #1a3a5a !important;   /* 深蓝色背景  */
+    color: #8db6e2 !important;        /* 浅蓝色文字 */
+    border: 1px solid #2c4f7c !important; /* 增加细微边框增强立体感 */
+}
+
+.section-header .ui.header {
+    color: #a5c7f1 !important;        /* 确保内部 Semantic UI 标题颜色正确  */
+}
+
+/* 当暗色模式激活时（假设你通过加载 dark.css 或 body 类名控制） */
+.choice-row pre {
+    /* 深色背景：建议使用深灰色，不要用纯黑，视觉更舒适 */
+    background: #1e1e1e !important; 
+    /* 边框颜色：调暗对比度 */
+    border: 1px solid #333 !important;
+    /* 文字颜色：改为浅灰色或白色 */
+    color: #dcdcdc !important;
+    /* 确保宽度撑满 */
+    width: 100%;
+    box-sizing: border-box;
+}
+
+/* 针对选项中的 <strong> 标签（如 A. B. C.）在暗色模式下的颜色 */
+.choice-row strong {
+    color: #eee !important;
+}
+
+/* 私信聊天界面暗黑模式 */
+.chat-container,
+.chat-sidebar,
+.chat-main {
+  background: #282c2e !important;
+  border-color: #3d3d3d !important;
+}
+
+.chat-sidebar {
+  background: #282c2e !important;
+}
+
+.chat-sidebar-header {
+  background: #212529 !important;
+  border-color: #3d3d3d !important;
+}
+
+.chat-sidebar-header h4 {
+  color: #d9dfe7 !important;
+}
+
+.conversation-list {
+  background: #282c2e !important;
+}
+
+.conversation-item {
+  border-color: #3d3d3d !important;
+}
+
+.conversation-item:hover {
+  background-color: #3d3d3d !important;
+}
+
+.conversation-item.active {
+  background-color: #2d4a5c !important;
+}
+
+.conversation-name {
+  color: #d9dfe7 !important;
+}
+
+.conversation-preview {
+  color: #999 !important;
+}
+
+.conversation-time {
+  color: #777 !important;
+}
+
+.chat-header {
+  background: #212529 !important;
+  border-color: #3d3d3d !important;
+}
+
+.chat-header-name {
+  color: #d9dfe7 !important;
+}
+
+.chat-header-subtitle {
+  color: #999 !important;
+}
+
+.back-button {
+  color: #66ccff !important;
+}
+
+.back-button:hover {
+  background: #3d3d3d !important;
+}
+
+.chat-messages {
+  background: #1e2124 !important;
+}
+
+.message-group.received .message-bubble {
+  background: #3d3d3d !important;
+  border-color: #4d4d4d !important;
+  color: #d9dfe7 !important;
+}
+
+.message-group.sent .message-bubble {
+  background: #0066cc !important;
+  color: #fff !important;
+}
+
+.message-time {
+  color: #777 !important;
+}
+
+.chat-input-area {
+  background: #212529 !important;
+  border-color: #3d3d3d !important;
+}
+
+.chat-textarea {
+  background: #282c2e !important;
+  border-color: #4d4d4d !important;
+  color: #d9dfe7 !important;
+}
+
+.chat-textarea:focus {
+  border-color: #66ccff !important;
+}
+
+.chat-textarea::placeholder {
+  color: #777 !important;
+}
+
+.char-counter {
+  color: #777 !important;
+}
+
+.char-counter.over-limit {
+  color: #ff6b6b !important;
+}
+
+.empty-state {
+  color: #777 !important;
+}
+
+.unread-badge {
+  background: #dc3545 !important;
+}
+/* 提交记录页面 - 操作按钮图标颜色 */
+table.ui.table td a[title="重新评测"],
+table.ui.table td a[title="取消成绩"],
+table.ui.table td a[href*="/rejudge"],
+table.ui.table td a[href*="/skip"] {
+  color: #fff !important;
+}
+
+table.ui.table td a[title="重新评测"] i.icon,
+table.ui.table td a[title="取消成绩"] i.icon,
+table.ui.table td a[href*="/rejudge"] i.icon,
+table.ui.table td a[href*="/skip"] i.icon {
+  color: #fff !important;
+}
+
+/* 移动端提交记录列表 */
+.mobile-submission-item {
+  background: transparent !important;
+  border-bottom-color: #333 !important;
+}
+
+.mobile-sub-problem-title,
+.mobile-sub-problem-title a {
+  color: #fff !important;
+}
+
+.mobile-sub-user,
+.mobile-sub-user a {
+  color: #999 !important;
+}
+
+.mobile-sub-meta {
+  color: #888 !important;
+}
+
+/* 提交记录搜索表单 */
+.submissions-filter-form .mobile-inputs input {
+  background: #2a2a2a !important;
+  border-color: #444 !important;
+  color: #fff !important;
+}
+
+.submissions-filter-form .mobile-inputs input::placeholder {
+  color: #888 !important;
+}
+
+.submissions-filter-form .mobile-inputs input:focus {
+  border-color: #2185d0 !important;
+  background: #333 !important;
+}
+
+
+
+/* 作业列表页面 */
+.mobile-homework-item {
+  background: transparent !important;
+  border-bottom-color: #333 !important;
+}
+
+.mobile-homework-title,
+.mobile-homework-title a {
+  color: #fff !important;
+}
+
+.mobile-homework-meta {
+  color: #999 !important;
+}
+
+.mobile-homework-desc {
+  color: #888 !important;
+}
+
+/* 作业题目列表 */
+.mobile-problem-item {
+  background: transparent !important;
+  border-bottom-color: #333 !important;
+}
+
+.mobile-problem-title a {
+  color: #fff !important;
+}
+
+.mobile-problem-number {
+  color: #999 !important;
+}
+/* ============ 独立下拉（selection / search dropdown 等，全站统一暗色） ============ */
+/* dark.css 原来只覆盖了菜单(.ui.simple.dropdown.item)里的下拉；
+   训练详情页「选择章节」、题目页编辑器主题/语言选择、后台筛选等独立下拉在暗色下仍是白底刺眼 */
+.ui.dropdown .menu,
+.ui.selection.dropdown .menu,
+.ui.search.dropdown .menu,
+.ui.multiple.dropdown .menu,
+.ui.dropdown .menu .menu {
+    background-color: #232a31 !important;
+    border-color: #3b444d !important;
+    color: #d9dfe7 !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .5) !important;
+}
+.ui.dropdown > .text,
+.ui.dropdown > .default.text,
+.ui.selection.visible.dropdown > .text:not(.default) {
+    color: #d9dfe7 !important;
+}
+.ui.dropdown > .dropdown.icon {
+    color: #93a1ac !important;
+}
+.ui.selection.dropdown input.search,
+.ui.search.dropdown > input.search {
+    background: transparent !important;
+    color: #d9dfe7 !important;
+}
+.ui.dropdown .menu > .item {
+    color: #d9dfe7 !important;
+    border-top: 1px solid #333c45 !important;
+}
+.ui.dropdown .menu > .item:hover {
+    background-color: #3a434d !important;
+    color: #fff !important;
+}
+.ui.dropdown .menu > .selected.item,
+.ui.dropdown .menu > .active.item {
+    background-color: #2c343d !important;
+    color: #fff !important;
+}
+.ui.dropdown .menu > .header,
+.ui.dropdown .menu > .divider,
+.ui.dropdown .menu > .message {
+    background: transparent !important;
+    color: #7a8891 !important;
+    border-color: #333c45 !important;
+}
+.ui.multiple.dropdown > .label {
+    background: #3a434d !important;
+    color: #d9dfe7 !important;
+    box-shadow: 0 0 0 1px #4a545e inset !important;
+}
+.ui.selection.dropdown {
+    border-color: #3b444d !important;
+}
+.ui.selection.dropdown:hover {
+    border-color: #4a545e !important;
+}
+
+/* ── Markdown 引用块（2026-11-17）─────────────────────────────────
+   渲染器把 > 引用输出成 <blockquote class="ui message md-quote">，
+   Semantic 的 .ui.message 是浅灰底；上面的 div.message 规则只匹配 div，
+   不命中 blockquote，于是暗色下整块发白、浅色文字几乎看不见。
+   这里按元素（含嵌套引用）统一刷深，内部 segment/代码块保持透明继承。 */
+html.oj-dark blockquote.ui.message,
+html.oj-dark blockquote.ui.message.md-quote,
+html.oj-dark .md-quote {
+    background-color: #262a2e !important;
+    background-image: none !important;
+    color: #c7d0d9 !important;
+    border: 1px solid #3a3f45 !important;
+    border-left: 4px solid #4a545e !important;
+    box-shadow: none !important;
+}
+html.oj-dark blockquote.ui.message .ui.message,
+html.oj-dark blockquote.ui.message blockquote.ui.message {
+    background-color: #2c3136 !important;
+}
+html.oj-dark blockquote.ui.message a {
+    color: #7fb3e8 !important;
+}
+html.oj-dark blockquote.ui.message code,
+html.oj-dark blockquote.ui.message pre code {
+    background-color: rgba(255, 255, 255, .07) !important;
+    color: #d5dbe2 !important;
+}
+html.oj-dark blockquote.ui.message .ui.existing.segment,
+html.oj-dark blockquote.ui.message .ui.segment {
+    background-color: transparent !important;
+    border-color: #3a3f45 !important;
+}
+

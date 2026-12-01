@@ -1,0 +1,205 @@
+/* =====================================================================
+   毛玻璃（Glass）主题层 v3 —— 状态源：html.oj-glass
+   2026-11-30 重写：
+     1) 壁纸只留 3px 环境模糊，面板 12px —— 透过玻璃还能看出背景轮廓
+     2) 亮/暗两套变量层次一致，暗色用高 specificity 压过 header 里的旧兜底
+     3) 统一描边 + 内高光 + 大圆角，做成「玻璃」而不是「蒙版」
+     4) backdrop-filter 只留顶栏/侧栏/主面板三处，页脚改纯色（省滚动开销）
+   注意：本文件在 head 中早于 header.ejs 的内联 <style>，所以凡是需要
+   压过内联 !important 的规则，都已把选择器权重抬到 (1,2,1) 以上。
+   ===================================================================== */
+
+:root {
+  /* —— 亮色 —— */
+  --oj-glass-topbar: rgba(255, 255, 255, .86);
+  --oj-glass-sider:  rgba(255, 255, 255, .82);
+  --oj-glass-main:   rgba(255, 255, 255, .78);
+  --oj-glass-sub:    rgba(255, 255, 255, .26);
+  --oj-glass-footer: rgba(255, 255, 255, .90);
+
+  --oj-glass-line:   rgba(255, 255, 255, .65);  /* 内描边：亮边 */
+  --oj-glass-edge:   rgba(15, 23, 42, .10);     /* 外描边：浅壁纸上才看得见 */
+  --oj-glass-hi:     inset 0 1px 0 rgba(255, 255, 255, .70);
+  --oj-glass-shadow: 0 12px 40px rgba(15, 23, 42, .10);
+  --oj-glass-text2:  rgba(0, 0, 0, .62);
+
+  --oj-glass-blur:   12px;
+  --oj-glass-sat:    135%;
+  /* 圆角跟随用户自己的「圆角设置」：header.ejs 首帧按 border_radius_* 写在 <html> 上。
+     未开启圆角时留 4px（对齐洛谷的一点点弧度），不要因为开了背景就强行大圆角。
+     [BGV2-2026-11-30] */
+  --oj-glass-radius: 4px;
+  --oj-glass-wall:   blur(3px) saturate(1.02);
+}
+
+html.oj-dark {
+  /* —— 暗色：同一套层次，只换色 —— */
+  --oj-glass-topbar: rgba(30, 34, 38, .88);
+  --oj-glass-sider:  rgba(28, 32, 36, .86);
+  --oj-glass-main:   rgba(30, 34, 38, .80);
+  --oj-glass-sub:    rgba(255, 255, 255, .05);
+  --oj-glass-footer: rgba(26, 30, 33, .92);
+
+  --oj-glass-line:   rgba(255, 255, 255, .13);
+  --oj-glass-edge:   rgba(0, 0, 0, .45);
+  --oj-glass-hi:     inset 0 1px 0 rgba(255, 255, 255, .08);
+  --oj-glass-shadow: 0 12px 40px rgba(0, 0, 0, .40);
+  --oj-glass-text2:  rgba(255, 255, 255, .64);
+
+  --oj-glass-wall:   blur(3px) saturate(.95) brightness(.78);
+}
+
+/* ---------- 壁纸：轻模糊做环境底 ----------
+   scale 盖住 blur 产生的透明边缘；只糊 3px，保留轮廓。 */
+html.oj-glass #custom-global-background,
+body.oj-glass-on #custom-global-background {
+  -webkit-filter: var(--oj-glass-wall);
+  filter: var(--oj-glass-wall);
+  transform: scale(1.03);
+  transform-origin: center center;
+}
+
+/* ---------- 顶栏 ---------- */
+html.oj-glass .oj-topbar,
+html.oj-glass.oj-dark .oj-topbar,
+body.oj-glass-on .oj-topbar {
+  background: var(--oj-glass-topbar) !important;
+  -webkit-backdrop-filter: blur(var(--oj-glass-blur)) saturate(var(--oj-glass-sat));
+  backdrop-filter: blur(var(--oj-glass-blur)) saturate(var(--oj-glass-sat));
+  border-bottom: 1px solid var(--oj-glass-line) !important;
+  box-shadow: 0 1px 0 var(--oj-glass-edge), 0 6px 20px rgba(15, 23, 42, .05) !important;
+}
+
+/* ---------- 左侧栏 ---------- */
+html.oj-glass .oj-sider,
+html.oj-glass.oj-dark .oj-sider,
+body.oj-glass-on .oj-sider {
+  background: var(--oj-glass-sider) !important;
+  -webkit-backdrop-filter: blur(var(--oj-glass-blur)) saturate(var(--oj-glass-sat));
+  backdrop-filter: blur(var(--oj-glass-blur)) saturate(var(--oj-glass-sat));
+  border-right: 1px solid var(--oj-glass-line) !important;
+  box-shadow: 1px 0 0 var(--oj-glass-edge) !important;
+}
+
+/* ---------- 主面板 ----------
+   暗色那两条选择器权重 (1,2,1)，用来压过 header.ejs 里的
+   body.dark-mode #main-container{...!important}，以及 dark.css 的 .ui.container。 */
+html.oj-glass #main-container,
+html.oj-glass.oj-dark #main-container,
+html.oj-glass body.dark-mode #main-container,
+body.oj-glass-on #main-container {
+  background: var(--oj-glass-main) !important;
+  -webkit-backdrop-filter: blur(var(--oj-glass-blur)) saturate(var(--oj-glass-sat));
+  backdrop-filter: blur(var(--oj-glass-blur)) saturate(var(--oj-glass-sat));
+  border: 1px solid var(--oj-glass-line) !important;
+  border-radius: var(--oj-glass-radius) !important;
+  /* 0 0 0 1px edge：浅色壁纸上靠这一圈极淡的深色描边把面板轮廓勾出来 */
+  box-shadow: 0 0 0 1px var(--oj-glass-edge), var(--oj-glass-shadow), var(--oj-glass-hi) !important;
+  /* 内联 style 里那句 opacity:85% 会让玻璃再淡一层，还连带淡化正文 */
+  opacity: 1 !important;
+}
+
+/* 面板内的内容块：只给一点「磨砂纸」的层次，不再叠一块纯白 */
+html.oj-glass #main-container .ui.segment:not(.basic),
+html.oj-glass #main-container .ui.segments > .segment,
+html.oj-glass #main-container .pf-panel,
+html.oj-glass #main-container .ui.pagination.menu,
+html.oj-glass #main-container .ui.cards > .card,
+body.oj-glass-on #main-container .ui.segment:not(.basic) {
+  background: var(--oj-glass-sub) !important;
+  box-shadow: none !important;
+}
+
+/* 分页条逐项去白 */
+html.oj-glass #main-container .ui.pagination.menu > .item,
+html.oj-glass #main-container .ui.pagination.menu > a {
+  background: transparent !important;
+}
+
+/* attached 系列（表头/表体）本身没有圆角，别让它们跳出面板 */
+html.oj-glass #main-container .ui.attached.segment,
+html.oj-glass #main-container .ui.attached.header {
+  background: var(--oj-glass-sub) !important;
+}
+
+/* ---------- 页脚：不做 backdrop-filter（滚动时少一层合成） ---------- */
+html.oj-glass #footer,
+html.oj-glass.oj-dark #footer,
+html.oj-glass body.dark-mode #footer,
+body.oj-glass-on #footer {
+  background: var(--oj-glass-footer) !important;
+  border: 0 !important;
+  border-top: 1px solid var(--oj-glass-line) !important;
+  box-shadow: 0 -1px 0 var(--oj-glass-edge) !important;
+  color: var(--oj-glass-text2) !important;
+}
+html.oj-glass #footer span,
+html.oj-glass #footer a,
+body.oj-glass-on #footer span,
+body.oj-glass-on #footer a {
+  color: var(--oj-glass-text2) !important;
+}
+
+/* 亮色下输入框别是纯白死块（暗色输入框由 dark.css 统一，不动） */
+html.oj-glass:not(.oj-dark) #main-container .ui.input > input,
+html.oj-glass:not(.oj-dark) #main-container input[type=text],
+html.oj-glass:not(.oj-dark) #main-container input[type=search] {
+  background: rgba(255, 255, 255, .86) !important;
+}
+
+/* ---------- 首页轮播：让图片跟着面板圆角走 ---------- */
+html.oj-glass .ab-banner-wrap,
+body.oj-glass-on .ab-banner-wrap {
+  border-radius: var(--oj-glass-radius) var(--oj-glass-radius) 0 0 !important;
+  overflow: hidden !important;
+}
+
+/* ---------- 移动端底部导航：跟顶栏同一档透明度 ---------- */
+html.oj-glass .oj-tabbar,
+body.oj-glass-on .oj-tabbar {
+  background: var(--oj-glass-topbar) !important;
+  -webkit-backdrop-filter: blur(var(--oj-glass-blur)) saturate(var(--oj-glass-sat));
+  backdrop-filter: blur(var(--oj-glass-blur)) saturate(var(--oj-glass-sat));
+  border-top: 1px solid var(--oj-glass-line) !important;
+  box-shadow: 0 -1px 0 var(--oj-glass-edge) !important;
+}
+
+/* ---------- 顶栏控件在玻璃上别再是「实心灰块」 ---------- */
+html.oj-glass .oj-cmd-btn,
+html.oj-glass .oj-chip,
+body.oj-glass-on .oj-cmd-btn {
+  background: rgba(255, 255, 255, .46);
+  box-shadow: inset 0 0 0 1px var(--oj-glass-line);
+}
+html.oj-dark.oj-glass .oj-cmd-btn,
+html.oj-dark.oj-glass .oj-chip {
+  background: rgba(255, 255, 255, .08);
+}
+
+/* ---------- 开关按钮 ---------- */
+.oj-glass-btn.oj-on {
+  color: var(--oj-accent) !important;
+  background: var(--oj-accent-weak);
+}
+.oj-glass-btn.oj-on:hover { background: var(--oj-accent-weak) !important; }
+
+/* ---------- 移动端：侧栏收起时不做实时模糊 ---------- */
+@media (max-width: 767px) {
+  html.oj-glass .oj-sider,
+  body.oj-glass-on .oj-sider {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--oj-glass-sider) !important;
+  }
+}
+
+/* ---------- 兜底：不支持 backdrop-filter ---------- */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html.oj-glass .oj-topbar, html.oj-glass .oj-sider, html.oj-glass #main-container,
+  body.oj-glass-on .oj-topbar, body.oj-glass-on .oj-sider, body.oj-glass-on #main-container {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  html.oj-glass #main-container { background: rgba(255, 255, 255, .95) !important; }
+  html.oj-glass.oj-dark #main-container { background: rgba(30, 34, 38, .96) !important; }
+}

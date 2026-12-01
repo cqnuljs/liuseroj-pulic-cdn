@@ -1,0 +1,142 @@
+/* ==========================================================================
+ * Markdown 渲染增强样式（2026-11-05）
+ * 配合 utility.js 的 mdEnhanceHtml 输出；明暗主题都走站点 CSS 变量
+ * ========================================================================== */
+
+/* 残留的旧版 .copy-button 注入（无 data-md-copy）一律隐藏，避免一个代码块两个「复制」。
+   按钮本身就带 .copy-button class，用回站点原来的白底贴角格式，不在此列。 */
+.copy-button:not([data-md-copy]) { display: none !important; }
+
+/* 由 markdown-extra.js 动态包裹的裸代码块（旧模板 / 异步插入内容） */
+.md-code-wrap--bare { position: relative; margin: 12px 0; }
+.md-code-wrap--bare > pre { margin: 0; }
+
+/* 代码块：顶部工具条（语言 + 复制）+ 横向滚动 */
+.md-code-wrap.ui.existing.segment {
+  position: relative;
+  padding: 0 !important;
+  margin: 12px 0;
+  border-radius: 6px;
+}
+.md-code-wrap > pre.md-code {
+  margin: 0 !important;
+  padding: 12px 15px !important;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow-x: auto;
+  font-size: 13px;
+  line-height: 1.6;
+  tab-size: 4;
+}
+.md-code-lang {
+  display: none; /* 原生版无顶部工具条，语言标签一并去掉 */
+  position: absolute;
+  top: 6px;
+  left: 13px;
+  font-size: 11px;
+  line-height: 18px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--oj-text-mute, #888);
+  pointer-events: none;
+}
+/* 复制按钮：完全沿用站点原生的 .copy-button.ui.button
+   （浅灰底 #e0e1e2 / 14px 加粗 / padding 11px 21px / 左上与右下切方角）。
+   header.ejs 里已定义 position、top:-1px、right:-7px 与切角规则；这里只把
+   按钮固定到代码块顶部工具条的右上角，避免被 .md-code-wrap 的
+   overflow:hidden 裁掉；并把旧版 inline style 里的两个切角补回来
+   （单 class 的 .copy-button 压不过 .ui.button，需 !important）。
+   底色、字号、padding、高度一概不覆盖。 */
+.md-copy-btn.copy-button.ui.button {
+  position: absolute;
+  top: -1px !important;
+  right: -7px !important;
+  z-index: 2;
+  margin: 0 !important;
+  border-top-left-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+
+/* 表格：窄屏横向滚动，不撑破容器 */
+.md-table-wrap { width: 100%; overflow-x: auto; margin: 12px 0; -webkit-overflow-scrolling: touch; }
+.md-table-wrap > table { margin: 0; min-width: 100%; }
+
+/* 引用：保留 <blockquote> 语义，只做视觉修饰 */
+blockquote.md-quote.ui.message {
+  display: block;
+  margin: 12px 0;
+  border-left: 4px solid var(--oj-accent, #2185d0);
+  border-radius: 0 4px 4px 0;
+  box-shadow: none;
+  font-size: 1em;
+}
+blockquote.md-quote > p:last-child { margin-bottom: 0; }
+
+/* ==高亮== */
+.md-mark { padding: 0 .15em; border-radius: 2px; background: #fff2a8; color: inherit; }
+html.oj-dark .md-mark { background: #6c591c; color: #ffe9a8; }
+
+/* 任务列表 */
+.md-task-list { list-style: none !important; margin-left: 0 !important; padding-left: 6px !important; }
+.md-task-item { position: relative; }
+.md-task-box {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 7px;
+  border: 1.5px solid var(--oj-border, rgba(34,36,38,.35));
+  border-radius: 3px;
+  vertical-align: -2px;
+  position: relative;
+}
+.md-task-box.is-checked { background: var(--oj-accent, #2185d0); border-color: var(--oj-accent, #2185d0); }
+.md-task-box.is-checked::after {
+  content: '\2713';
+  position: absolute;
+  top: -3px;
+  left: 1px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* 脚注 */
+.md-footnotes {
+  margin-top: 26px;
+  padding-top: 10px;
+  border-top: 1px solid var(--oj-border, rgba(34,36,38,.15));
+  font-size: .9em;
+  color: var(--oj-text-weak, #666);
+}
+.md-fn-ref { color: var(--oj-accent, #2185d0); font-weight: 600; }
+
+/* 标题锚点 */
+.md-anchor {
+  margin-left: 8px;
+  color: var(--oj-accent, #2185d0);
+  font-weight: 400;
+  text-decoration: none;
+  opacity: 0;
+  transition: opacity .15s;
+}
+h1:hover .md-anchor, h2:hover .md-anchor, h3:hover .md-anchor, h4:hover .md-anchor,
+.md-anchor:focus { opacity: .75; }
+
+/* 渲染超时/异常时的纯文本兜底 */
+.md-fallback {
+  white-space: pre-wrap;
+  word-break: break-word;
+  padding: 12px 14px;
+  border: 1px dashed var(--oj-border, rgba(34,36,38,.25));
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+/* 暗色主题下代码块底色由 segment 提供，确保高亮 span 仍有足够对比 */
+html.oj-dark .md-code-wrap.ui.existing.segment { background: #1f2326; }
+
+@media (max-width: 767px) {
+  .md-code-wrap > pre.md-code { font-size: 12px; padding: 10px 12px !important; }
+  .md-table-wrap > table { min-width: 480px; }
+}

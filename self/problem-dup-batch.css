@@ -1,0 +1,272 @@
+/* 批量导入预检 —— 复核表
+ *
+ * 复用 problem-dup.css 的 --pd-* 变量与 .pd-btn / .pd-badge / 抽屉样式，
+ * 这里只写表格、进度条、工具条、底栏这些这一页独有的东西。
+ */
+
+.pdb-wrap {
+  max-width: 1180px;
+  margin: 0 auto 90px;
+  padding: 0 4px;
+  color: var(--pd-text);
+  font-size: 14px;
+}
+
+/* ---------- 头部 ---------- */
+
+.pdb-head { margin: 4px 0 14px; }
+.pdb-crumb { color: var(--pd-faint); font-size: 12px; margin-bottom: 6px; }
+.pdb-crumb a { color: var(--pd-muted); text-decoration: none; }
+.pdb-crumb a:hover { color: var(--pd-adapt); text-decoration: underline; }
+.pdb-crumb span { margin: 0 5px; }
+
+.pdb-head h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 600;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pdb-batch { font-size: 12px; font-weight: 400; color: var(--pd-faint); font-family: ui-monospace, Menlo, Consolas, monospace; }
+.pdb-mode {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--pd-muted);
+  border: 1px solid var(--pd-line);
+  border-radius: 20px;
+  padding: 1px 9px;
+}
+
+.pdb-banner {
+  margin: 8px 0 0;
+  padding: 9px 12px;
+  border-radius: 7px;
+  font-size: 13px;
+  line-height: 1.6;
+  border: 1px solid var(--pd-line);
+  background: var(--pd-soft);
+}
+.pdb-banner[data-kind="done"] { border-color: rgba(33, 186, 69, 0.4); background: rgba(33, 186, 69, 0.08); }
+.pdb-banner[data-kind="error"] { border-color: rgba(219, 40, 40, 0.4); background: rgba(219, 40, 40, 0.07); }
+.pdb-banner[data-kind="undo"] { border-color: rgba(150, 150, 150, 0.4); }
+
+/* ---------- 进度 ---------- */
+
+.pdb-progress {
+  border: 1px solid var(--pd-line);
+  border-radius: 8px;
+  background: var(--pd-soft);
+  padding: 11px 13px;
+  margin: 0 0 12px;
+}
+.pdb-progress[hidden] { display: none; }
+.pdb-progress-bar {
+  height: 6px;
+  border-radius: 6px;
+  background: rgba(128, 128, 128, 0.18);
+  overflow: hidden;
+}
+.pdb-progress-bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--pd-adapt);
+  transition: width 0.3s ease;
+}
+.pdb-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--pd-muted);
+}
+.pdb-progress-row .pd-btn { margin-left: auto; }
+
+/* ---------- 概要 ---------- */
+
+.pdb-sum {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding: 0 2px 10px;
+  font-size: 13px;
+  color: var(--pd-muted);
+}
+.pdb-sum-item b { color: var(--pd-text); font-size: 15px; margin-right: 2px; }
+.pdb-sum-item[data-level="certain"] b { color: var(--pd-certain); }
+.pdb-sum-item[data-level="high"] b { color: var(--pd-high); }
+.pdb-sum-item[data-level="suspect"] b { color: var(--pd-suspect); }
+.pdb-sum-item[data-level="adapt"] b { color: var(--pd-adapt); }
+
+/* ---------- 工具条 ---------- */
+
+.pdb-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.pdb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pdb-chip {
+  border: 1px solid var(--pd-line);
+  background: transparent;
+  color: var(--pd-muted);
+  border-radius: 20px;
+  padding: 4px 11px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.12s;
+}
+.pdb-chip:hover { background: var(--pd-hover); }
+.pdb-chip.is-on { color: #fff; background: var(--pd-adapt); border-color: var(--pd-adapt); }
+.pdb-chip b { font-weight: 600; margin-left: 2px; }
+
+.pdb-bulk { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pdb-bulk-label { color: var(--pd-faint); font-size: 12px; }
+
+/* ---------- 表格 ---------- */
+
+.pdb-table-wrap {
+  border: 1px solid var(--pd-line);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--pd-bg);
+}
+.pdb-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  table-layout: fixed;
+}
+.pdb-table th {
+  text-align: left;
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--pd-muted);
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--pd-line);
+  background: var(--pd-soft);
+  white-space: nowrap;
+}
+.pdb-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--pd-line);
+  vertical-align: top;
+}
+.pdb-table tr:last-child td { border-bottom: none; }
+.pdb-table tbody tr:hover { background: var(--pd-hover); }
+.pdb-table tr[data-hidden="1"] { display: none; }
+
+.pdb-table .pdb-c-idx { width: 42px; color: var(--pd-faint); }
+.pdb-table .pdb-c-len { width: 58px; color: var(--pd-faint); }
+.pdb-table .pdb-c-level { width: 100px; }
+.pdb-table .pdb-c-cand { width: 230px; }
+.pdb-table .pdb-c-act { width: 236px; }
+
+.pdb-t { font-weight: 500; line-height: 1.45; word-break: break-word; }
+.pdb-ev {
+  color: var(--pd-faint);
+  font-size: 12px;
+  margin-top: 3px;
+  line-height: 1.5;
+  word-break: break-word;
+}
+.pdb-pending { color: var(--pd-faint); font-size: 12px; }
+.pdb-none { color: var(--pd-faint); }
+.pdb-cand-t { color: var(--pd-muted); word-break: break-word; }
+.pdb-duptag {
+  display: inline-block;
+  font-size: 11px;
+  color: #b9541a;
+  background: rgba(242, 113, 28, 0.14);
+  border-radius: 4px;
+  padding: 1px 6px;
+  margin-bottom: 3px;
+}
+html.oj-dark .pdb-duptag { color: #ffb27a; }
+
+.pdb-c-act { white-space: nowrap; }
+.pdb-sel {
+  width: 150px;
+  max-width: 150px;
+  padding: 4px 6px;
+  border: 1px solid var(--pd-line);
+  border-radius: 5px;
+  background: var(--pd-bg);
+  color: var(--pd-text);
+  font-size: 12px;
+  vertical-align: middle;
+}
+.pdb-sel:focus { outline: none; border-color: var(--pd-adapt); }
+.pdb-diff { margin-left: 5px; padding: 4px 8px; }
+.pdb-locked { color: var(--pd-muted); font-size: 12px; }
+.pdb-locked a { color: var(--pd-adapt); }
+
+.pdb-empty {
+  padding: 30px 14px;
+  text-align: center;
+  color: var(--pd-faint);
+  border: 1px dashed var(--pd-line);
+  border-radius: 8px;
+}
+
+/* ---------- 底栏 ---------- */
+
+.pdb-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding: 10px 13px;
+  border: 1px solid var(--pd-line);
+  border-radius: 8px;
+  background: var(--pd-bg);
+  box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.06);
+  font-size: 13px;
+}
+html.oj-dark .pdb-foot { box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.4); }
+.pdb-foot-txt b { font-size: 15px; }
+.pdb-foot-note { display: block; color: var(--pd-faint); font-size: 12px; margin-top: 2px; }
+.pdb-foot-actions { margin-left: auto; display: flex; gap: 8px; }
+
+/* ---------- 移动端：表格改卡片 ---------- */
+
+@media (max-width: 780px) {
+  .pdb-wrap { margin-bottom: 140px; }
+  .pdb-head h2 { font-size: 19px; }
+  .pdb-table-wrap { border: none; background: transparent; }
+  .pdb-table, .pdb-table tbody, .pdb-table tr, .pdb-table td { display: block; width: auto; }
+  .pdb-table thead { display: none; }
+  .pdb-table tr {
+    border: 1px solid var(--pd-line);
+    border-radius: 8px;
+    background: var(--pd-bg);
+    margin-bottom: 8px;
+    padding: 8px 10px;
+  }
+  .pdb-table td { border: none; padding: 2px 0; }
+  .pdb-table .pdb-c-len { display: none; }
+  .pdb-table .pdb-c-idx {
+    float: right;
+    width: auto;
+    font-size: 11px;
+    color: var(--pd-faint);
+  }
+  .pdb-table .pdb-c-level { margin: 4px 0; }
+  .pdb-table .pdb-c-cand:empty { display: none; }
+  .pdb-table .pdb-c-act { padding-top: 6px; }
+  .pdb-sel { width: auto; max-width: none; flex: 1; }
+  .pdb-c-act { display: flex; gap: 6px; align-items: center; }
+  .pdb-bulk { margin-left: 0; }
+  .pdb-foot { flex-direction: column; align-items: stretch; }
+  .pdb-foot-actions { margin-left: 0; justify-content: stretch; }
+  .pdb-foot-actions .pd-btn { flex: 1; }
+}

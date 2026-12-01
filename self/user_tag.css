@@ -1,0 +1,155 @@
+/* ==========================================================================
+   用户名牌子（user tag） —— 移植自 AlgoBeatOnlineJudge v1.5.0
+   颜色与本站 style.css 里的 .user-xxx 档位一一对应，保证「tag 颜色 = 用户名颜色」
+   ========================================================================== */
+
+.user-name-tag {
+  display: inline-block;
+  padding: 1px 7px;
+  margin-left: 5px;
+  border-radius: 3px;
+  font-size: 0.76em;
+  font-weight: 600;
+  color: #fff !important;
+  vertical-align: 1px;
+  line-height: 1.45;
+  white-space: nowrap;
+  letter-spacing: 0.2px;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .12);
+}
+
+/* 与 .user-gray / .user-green / .user-cyan / .user-blue / .user-violet /
+   .user-orange / .user-red / .user-legendary / .user-admin 一一对应 */
+.user-name-tag.tag-tier-gray      { background: #909399; }
+.user-name-tag.tag-tier-green     { background: #008000; }
+.user-name-tag.tag-tier-cyan      { background: #03a89e; }
+.user-name-tag.tag-tier-blue      { background: #1a6fd4; }
+.user-name-tag.tag-tier-violet    { background: #aa00aa; }
+.user-name-tag.tag-tier-orange    { background: #e07b00; }
+.user-name-tag.tag-tier-red       { background: #d32f2f; }
+.user-name-tag.tag-tier-legendary { background: #d32f2f; }
+.user-name-tag.tag-tier-admin     { background: #222222; }
+.user-name-tag.tag-tier-default   { background: #aaaaaa; }
+
+/* 暗色主题下提亮一档，避免深底 + 深色背景糊在一起 */
+html.dark .user-name-tag,
+body.dark .user-name-tag,
+body.dark-mode .user-name-tag,
+[data-theme="dark"] .user-name-tag {
+  filter: brightness(1.15);
+}
+
+/* 编辑页预览区 */
+#ut-preview-tag .user-name-tag { font-size: 0.72em; }
+
+/* ==========================================================================
+   高级牌子：4 种预设动画样式（对应公告 /article/4089 的 4 个示例）
+   .user-tag-high 是容器；.uth-s1 ~ .uth-s4 是各样式；
+   服务端渲染（modules/user_tag.js buildHighTagHtml）与
+   前端预览（ut_panel / admin_user_tags）共用同一套 class。
+   ========================================================================== */
+.user-tag-high {
+  display: inline-block;
+  font-size: 20px;
+  font-family: 'Microsoft YaHei', '微软雅黑', sans-serif;
+  line-height: 1.4;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+/* 样式1：流光发光（蓝色光晕呼吸） */
+@keyframes utShine {
+  0%, 100% { color: #fff; text-shadow: 0 0 10px #0000FF, 0 0 10px #0000FF; }
+  50%      { text-shadow: 0 0 10px #0000FF, 0 0 40px #0000FF; }
+}
+.uth-s1 {
+  color: #0000FF;
+  animation: utShine 2.4s infinite;
+}
+
+/* 样式2：渐变闪动（绿→蓝渐变流动，文字镂空） */
+@keyframes utGrad {
+  0%   { background-position: 0 0; }
+  100% { background-position: 100% 100%; }
+}
+.uth-s2 {
+  background: -webkit-linear-gradient(left, #0f0, #00f) 0 0 no-repeat;
+  background: linear-gradient(to right, #0f0, #00f) 0 0 no-repeat;
+  -webkit-background-size: 22px;
+  background-size: 22px;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: rgba(255, 255, 255, 0);
+  animation: utGrad 5s infinite;
+}
+
+/* 样式3：打字机（width / steps 由内联 style 按文字长度计算） */
+@keyframes utTyping { 0% { width: 0; } }
+@keyframes utCursor { 50% { border-color: transparent; } }
+.uth-s3 {
+  overflow: hidden;
+  white-space: nowrap;
+  border-right: 1px solid currentColor;
+}
+
+/* 样式4：左右跳动 */
+@keyframes utJump {
+  0%   { transform: translateX(0); }
+  25%  { transform: translateX(-10px); }
+  100% { transform: translateX(0); }
+}
+.uth-s4 { animation: utJump 0.5s infinite; }
+
+/* 打字机在 12 字时可达 13em，列表里允许收缩 */
+@media (max-width: 900px) {
+  .user-tag-high { font-size: 16px; }
+}
+
+/* 暗色主题：渐变镂空文字加一层淡白投影，避免深底上糊成一团 */
+html.dark .uth-s2,
+body.dark .uth-s2,
+body.dark-mode .uth-s2,
+[data-theme="dark"] .uth-s2 {
+  filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, .45));
+}
+html.dark .uth-s1,
+body.dark .uth-s1,
+body.dark-mode .uth-s1,
+[data-theme="dark"] .uth-s1 {
+  /* 蓝色发光在深底上提亮一档 */
+  color: #5577ff;
+}
+
+/* ==========================================================================
+   申请面板 / 后台：样式选择卡片
+   ========================================================================== */
+.ut-style-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 14px;
+  border: 2px solid #e3e3e3;
+  border-radius: 6px;
+  cursor: pointer;
+  background: #fff;
+  min-width: 128px;
+}
+.ut-style-card input { display: none; }
+.ut-style-name { font-size: 12px; color: #666; }
+.ut-style-demo {
+  font-size: 15px;
+  min-height: 30px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+.ut-style-demo .user-tag-high { font-size: 17px; }
+html.dark .ut-style-card,
+body.dark .ut-style-card,
+body.dark-mode .ut-style-card {
+  background: #22272e;
+  border-color: #333a44;
+}
+html.dark .ut-style-name,
+body.dark .ut-style-name,
+body.dark-mode .ut-style-name { color: #97a1ad; }

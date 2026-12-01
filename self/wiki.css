@@ -1,0 +1,210 @@
+/* Wiki 百科样式 · 迁移自 33OI
+   templates/partials/oi33-shell.css  （.oi33-wiki-bar / .oi33-wiki-chip）
+   templates/partials/oi33-content.css（.oi33-content-toc*）
+   templates/partials/oi33_wiki_footer.html（.wiki-footer）
+   适配：颜色改为本站主题变量，暗色走 html.oj-dark / body.dark-mode，
+        组件用 Semantic UI 的 table / input / button，不引入 Hydro 的 .section 体系。
+*/
+.wiki33-wrap {
+  --w33-bg: #fff;
+  --w33-border: rgba(0, 0, 0, .13);
+  --w33-text: rgba(0, 0, 0, .87);
+  --w33-muted: #6b7280;
+  --w33-accent: #2185d0;
+  --w33-accent-weak: rgba(33, 133, 208, .10);
+  --w33-hover: rgba(0, 0, 0, .04);
+  --w33-shadow: 0 1px 3px rgba(0, 0, 0, .08);
+  padding: 1rem 0 3rem;
+  color: var(--w33-text);
+}
+html.oj-dark .wiki33-wrap,
+body.dark-mode .wiki33-wrap {
+  --w33-bg: #1f2227;
+  --w33-border: rgba(255, 255, 255, .16);
+  --w33-text: #e8eaed;
+  --w33-muted: #9aa3af;
+  --w33-accent: #66ccff;
+  --w33-accent-weak: rgba(102, 204, 255, .12);
+  --w33-hover: rgba(255, 255, 255, .06);
+  --w33-shadow: 0 1px 3px rgba(0, 0, 0, .4);
+}
+
+/* --- 工具栏：33OI 的 46px 卡片式 bar ------------------------------- */
+.wiki33-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  margin: 0 0 14px;
+  padding: 6px 14px;
+  background: var(--w33-bg);
+  border: 1px solid var(--w33-border);
+  border-radius: 4px;
+  box-shadow: var(--w33-shadow);
+}
+.wiki33-bar__nav { display: flex; align-items: center; gap: 10px; }
+.wiki33-bar__link {
+  padding: 4px 2px;
+  color: var(--w33-muted);
+  font-size: 13px;
+  line-height: 20px;
+  text-decoration: none;
+}
+.wiki33-bar__link:visited { color: var(--w33-muted); }
+.wiki33-bar__link:hover, .wiki33-bar__link:visited:hover { color: var(--w33-accent); text-decoration: none; }
+.wiki33-bar__link.is-active, .wiki33-bar__link.is-active:visited { color: var(--w33-text); font-weight: 700; }
+.wiki33-bar__sep { width: 1px; height: 14px; background: var(--w33-border); }
+.wiki33-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 0 auto; padding: 0; list-style: none; }
+.wiki33-chip {
+  display: inline-block;
+  padding: 3px 11px;
+  border: 1px solid var(--w33-border);
+  border-radius: 6px;
+  background: var(--w33-bg);
+  color: var(--w33-text);
+  font-size: 13px;
+  line-height: 20px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.wiki33-chip:hover { border-color: var(--w33-accent); background: var(--w33-accent-weak); color: var(--w33-accent); text-decoration: none; }
+.wiki33-chip--danger:hover { border-color: #db2828; background: rgba(219, 40, 40, .1); color: #db2828; }
+.wiki33-act-form { display: inline; margin: 0; }
+
+/* --- 卡片 / 列表 ---------------------------------------------------- */
+.wiki33-section {
+  background: var(--w33-bg);
+  border: 1px solid var(--w33-border);
+  border-radius: 4px;
+  box-shadow: var(--w33-shadow);
+  margin-bottom: 14px;
+  overflow: hidden;
+}
+.wiki33-section__header {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--w33-border);
+}
+.wiki33-section__title { margin: 0; font-size: 1.25rem; font-weight: 700; }
+.wiki33-section__tools { display: flex; gap: 6px; flex-wrap: wrap; }
+.wiki33-section__body { padding: 18px; }
+.wiki33-section__body.no-padding { padding: 0; }
+.wiki33-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(210px, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 900px) { .wiki33-grid { grid-template-columns: minmax(0, 1fr); } }
+
+.wiki33-table { width: 100%; border-collapse: collapse; }
+.wiki33-table th, .wiki33-table td { padding: 11px 16px; border-bottom: 1px solid var(--w33-border); text-align: left; vertical-align: middle; }
+.wiki33-table thead th { background: var(--w33-hover); font-size: 12px; color: var(--w33-muted); font-weight: 700; }
+.wiki33-table tbody tr:last-child td { border-bottom: 0; }
+.wiki33-table tbody tr:hover { background: var(--w33-hover); }
+.wiki33-table a { color: var(--w33-accent); }
+.wiki33-table .wiki33-title-cell { overflow-wrap: anywhere; word-break: break-word; }
+.wiki33-muted { color: var(--w33-muted); font-size: .88em; }
+.wiki33-empty { padding: 28px 16px; text-align: center; color: var(--w33-muted); }
+
+.wiki33-menu { list-style: none; margin: 0; padding: 0; }
+.wiki33-menu li { margin: 0; }
+.wiki33-menu a {
+  display: block; padding: 7px 10px; border-radius: 4px;
+  color: var(--w33-text); font-size: 13px; text-decoration: none;
+}
+.wiki33-menu a:hover { background: var(--w33-hover); color: var(--w33-accent); text-decoration: none; }
+.wiki33-menu a.active { background: var(--w33-accent-weak); color: var(--w33-accent); font-weight: 700; }
+
+.wiki33-pager { display: flex; gap: 6px; flex-wrap: wrap; padding: 14px 16px; border-top: 1px solid var(--w33-border); }
+.wiki33-pager a, .wiki33-pager span {
+  min-width: 30px; padding: 4px 9px; border: 1px solid var(--w33-border); border-radius: 4px;
+  color: var(--w33-text); font-size: 13px; text-align: center; text-decoration: none;
+}
+.wiki33-pager a:hover { border-color: var(--w33-accent); color: var(--w33-accent); }
+.wiki33-pager span.on { border-color: var(--w33-accent); background: var(--w33-accent); color: #fff; }
+.wiki33-pager span.off { opacity: .45; }
+
+/* --- 表单 ------------------------------------------------------------ */
+.wiki33-form label { display: block; margin-bottom: 12px; font-weight: 700; font-size: 13px; }
+.wiki33-form input[type=text], .wiki33-form input[type=number], .wiki33-form select, .wiki33-form textarea {
+  display: block; width: 100%; box-sizing: border-box; margin-top: 5px;
+  padding: 8px 10px; border: 1px solid var(--w33-border); border-radius: 4px;
+  background: var(--w33-bg); color: var(--w33-text); font-family: inherit; font-size: 14px; font-weight: 400;
+}
+.wiki33-form textarea { min-height: 500px; font-family: 'Fira Mono', Consolas, monospace; line-height: 1.6; resize: vertical; }
+.wiki33-form textarea.wiki33-json { min-height: 300px; }
+.wiki33-form .wiki33-form-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 900px) { .wiki33-form .wiki33-form-row { grid-template-columns: minmax(0, 1fr); } }
+.wiki33-form .wiki33-form-row .wiki33-btn { align-self: end; margin-bottom: 12px; }
+.wiki33-btn {
+  display: inline-block; padding: 8px 16px; border: 1px solid var(--w33-border); border-radius: 4px;
+  background: var(--w33-bg); color: var(--w33-text); font-size: 14px; line-height: 1.3;
+  text-decoration: none; cursor: pointer;
+}
+.wiki33-btn:hover { background: var(--w33-hover); color: var(--w33-accent); text-decoration: none; }
+.wiki33-btn.primary { border-color: var(--w33-accent); background: var(--w33-accent); color: #fff; }
+.wiki33-btn.primary:hover { opacity: .88; color: #fff; }
+.wiki33-btn.red { border-color: #db2828; color: #db2828; }
+.wiki33-form-actions { display: flex; gap: 8px; margin-top: 6px; }
+.wiki33-desc { color: var(--w33-muted); font-size: 13px; line-height: 1.8; }
+.wiki33-code {
+  padding: 14px; border-radius: 4px; background: var(--w33-hover);
+  font-family: 'Fira Mono', Consolas, monospace; font-size: 13px; overflow-x: auto;
+}
+.wiki33-inline-form { display: inline; margin: 0; }
+input.wiki33-cat-input {
+  width: 100%; box-sizing: border-box; padding: 5px 8px;
+  border: 1px solid var(--w33-border); border-radius: 4px;
+  background: var(--w33-bg); color: var(--w33-text); font-family: inherit; font-size: 14px;
+}
+input.wiki33-cat-input[readonly] { border-color: transparent; background: transparent; opacity: .65; }
+
+/* --- 正文 / 目录（沿用 33OI 的类名和 data-content-toc 约定） --------- */
+.wiki33-prose { line-height: 1.75; word-wrap: break-word; }
+.wiki33-prose h1, .wiki33-prose h2, .wiki33-prose h3,
+.wiki33-prose h4, .wiki33-prose h5, .wiki33-prose h6 { font-weight: 600; line-height: 1.35; color: var(--w33-text); }
+.wiki33-prose h1, .wiki33-prose h2 { font-weight: 700; padding-bottom: .25em; border-bottom: 1px solid var(--w33-border); }
+.wiki33-prose img { max-width: 100%; }
+.wiki33-prose pre { overflow-x: auto; }
+.wiki33-meta { margin-top: 1rem; font-size: .85rem; color: var(--w33-muted); }
+.wiki33-meta a { color: var(--w33-accent); }
+
+.oi33-content-toc-controls { display: flex; justify-content: flex-end; margin: 0 0 12px; }
+.oi33-content-toc-controls[hidden] { display: none; }
+.oi33-content-toc-toggle {
+  display: inline-flex; align-items: center; gap: 7px; margin: 0;
+  color: var(--w33-muted); font-size: 13px; cursor: pointer; user-select: none;
+}
+.oi33-content-toc-toggle input { margin: 0; accent-color: var(--w33-accent); }
+.oi33-content-layout { min-width: 0; }
+.oi33-content-layout.is-toc-visible {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(210px, 250px);
+  gap: 24px; align-items: start;
+}
+.oi33-content-main { min-width: 0; }
+.oi33-content-toc {
+  position: sticky; top: 72px; max-height: calc(100vh - 92px); overflow: auto;
+  padding: 14px 14px 14px 16px; border: 1px solid var(--w33-border); border-radius: 8px;
+  background: var(--w33-bg); box-shadow: var(--w33-shadow);
+}
+.oi33-content-toc[hidden] { display: none; }
+.oi33-content-toc__title { margin-bottom: 9px; color: var(--w33-accent); font-size: 13px; font-weight: 700; }
+.oi33-content-toc__list { margin: 0; padding: 0; list-style: none; }
+.oi33-content-toc__link {
+  display: block; padding: 4px 4px 4px calc(4px + var(--oi33-toc-depth, 0) * 14px);
+  border-left: 2px solid transparent; color: var(--w33-muted);
+  font-size: 12px; line-height: 1.45; text-decoration: none !important; overflow-wrap: anywhere;
+}
+.oi33-content-toc__link:hover { border-left-color: var(--w33-accent); color: var(--w33-accent); background: var(--w33-hover); }
+[data-content-toc-source] :is(h1, h2, h3, h4, h5, h6) { scroll-margin-top: 76px; }
+@media (max-width: 900px) {
+  .oi33-content-layout.is-toc-visible { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'toc' 'main'; gap: 14px; }
+  .oi33-content-layout.is-toc-visible .oi33-content-main { grid-area: main; }
+  .oi33-content-layout.is-toc-visible .oi33-content-toc { grid-area: toc; }
+  .oi33-content-toc { position: static; max-height: min(42vh, 360px); }
+}
+
+/* --- 百科页脚（33OI wiki-footer 的本站适配：主题切换已在全站顶栏） --- */
+.wiki33-footer {
+  margin-top: 16px; padding: 12px 0; border-top: 1px solid var(--w33-border);
+  text-align: center; font-size: 12px; color: var(--w33-muted);
+}
+.wiki33-footer a { color: var(--w33-muted); text-decoration: none; margin: 0 6px; }
+.wiki33-footer a:hover { color: var(--w33-accent); text-decoration: underline; }

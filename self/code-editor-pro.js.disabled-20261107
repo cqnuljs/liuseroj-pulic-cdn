@@ -1,0 +1,771 @@
+/* ==========================================================================
+ * SYZOJ 在线代码编辑器 · 交互增强
+ *
+ * 原则：不改原有 problem.ejs 里 640 行的全屏逻辑，全部用
+ *   - DOM 观察（全屏容器是动态创建的）
+ *   - document 级事件委托（全屏面板是 cloneNode 出来的，事件绑不上）
+ *   - jQuery 全局 ajaxSuccess（接管不了但能「补充」原 run_code 的结果展示）
+ * 来实现。原有提交 / 主题 / 字号 / 拖动 / 上传逻辑全部原样运行。
+ * ========================================================================== */
+(function () {
+  'use strict';
+
+  if (window.__ceProLoaded) return;
+  window.__ceProLoaded = true;
+
+  var RUN_OK = {
+    cpp: 1, cpp11: 1, cpp14: 1, cpp17: 1,
+    'cpp-noilinux': 1, 'cpp11-noilinux': 1, 'cpp11-clang': 1, 'cpp17-clang': 1,
+    python3: 1, python2: 1, nodejs: 1, c: 1, 'c-noilinux': 1
+  };
+  var RUN_SUMMARY = 'C++ / Python / Node.js / C';
+
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function el(tag, cls, html) {
+    var d = document.createElement(tag);
+    if (cls) d.className = cls;
+    if (html != null) d.innerHTML = html;
+    return d;
+  }
+  function isDark() {
+    return document.documentElement.classList.contains('oj-dark') ||
+           document.body.classList.contains('dark-mode') ||
+           localStorage.getItem('dark-mode') === '1';
+  }
+
+  /* ----------------------------------------------------------------------
+   * 语言：当前选中项、显示名、是否支持在线运行
+   * -------------------------------------------------------------------- */
+  function activeLang() {
+    var a = $('#languages-menu .item.active');
+    return a ? (a.getAttribute('data-value') || '') : '';
+  }
+  function activeLangName() {
+    var a = $('#languages-menu .item.active');
+    if (!a) return '—';
+    var t = (a.textContent || '').trim().replace(/\s+/g, ' ');
+    return t.split(' ').slice(0, 2).join(' ') || '—';
+  }
+
+  /* ----------------------------------------------------------------------
+   * v3 · 桌面：语言下拉（对齐全屏） + 代码框撑满
+   *
+   * 只改「显示层」：#languages-menu 的 items 仍是全屏下拉、submit_code()、
+   * Monaco setModelLanguage 的唯一数据源，所以 DOM 必须保留，只是隐藏。
+   * -------------------------------------------------------------------- */
+  function isDesktop() { return window.innerWidth >= 768; }
+
+  function langItems() { return $$('#languages-menu .item'); }
+
+  function langItemByValue(v) {
+    var hit = null;
+    langItems().forEach(function (it) {
+      if (it.getAttribute('data-value') === v) hit = it;
+    });
+    return hit;
+  }
+
+  function fixEditorWidth(container) {
+    // problem.ejs 给 .thirteen.wide.stretched.column 写了 inline
+    // `width: calc(81.25% + 1rem + 13px) !important`，外部 CSS 的
+    // `width:100% !important` 会被 inline 压过，代码框右侧永远空一块。
+    // 只有改 inline 才能覆盖。桌面 / 手机是同一个 bug（手机也会空出约 49px），
+    // 这里只改 width 一个属性；手机端的布局、按钮、语言 chips 一律保持原样。
+    $$('.three.wide.column, .thirteen.wide.stretched.column', container)
+      .forEach(function (c) { c.style.setProperty('width', '100%', 'important'); });
+
+    // Monaco 只在 window.resize 时 layout，且可能比本脚本晚就绪，分几次触发
+    [0, 300, 1200, 2600].forEach(function (ms) {
+      setTimeout(function () {
+        try { window.dispatchEvent(new Event('resize')); } catch (_) {}
+        try { if (window.editor && window.editor.layout) window.editor.layout(); } catch (_) {}
+      }, ms);
+    });
+  }
+
+  function setupLanguageDropdown(container) {
+    if (!isDesktop()) return;
+    var menu = $('#languages-menu', container);
+    var col = $('.three.wide.column', container);
+    if (!menu || !col || $('#ce-language-select', col)) return;
+
+    var active = $('#languages-menu .item.active', container);
+    var wrap = el('div', 'ui selection dropdown ce-lang-select');
+    wrap.id = 'ce-language-select';
+    wrap.title = '选择编程语言';
+
+    var hidden = document.createElement('input');
+    hidden.type = 'hidden';
+    hidden.name = 'language';
+    hidden.value = active ? (active.getAttribute('data-value') || '') : '';
+
+    var text = el('div', 'text');
+    text.textContent = active ? active.textContent.trim().replace(/\s+/g, ' ') : '选择语言';
+    var dropMenu = el('div', 'menu');
+
+    langItems().forEach(function (it) {
+      var v = it.getAttribute('data-value') || '';
+      var opt = el('div', 'item' + (it.classList.contains('active') ? ' active' : ''));
+      opt.setAttribute('data-value', v);
+      opt.setAttribute('data-mode', it.getAttribute('data-mode') || '');
+      opt.setAttribute('data-run', RUN_OK[v] ? '1' : '0');
+      opt.textContent = it.textContent.trim().replace(/\s+/g, ' ');
+      dropMenu.appendChild(opt);
+    });
+
+    wrap.appendChild(hidden);
+    wrap.appendChild(el('i', 'dropdown icon'));
+    wrap.appendChild(text);
+    wrap.appendChild(dropMenu);
+
+    var hint = el('span', 'ce-lang-hint',
+      '<i class="info circle icon"></i>在线运行支持 ' + RUN_SUMMARY + '，其它语言请直接提交');
+
+    col.insertBefore(wrap, menu);
+    col.insertBefore(hint, menu);
+    container.classList.add('ce-lang-dropdown');
+
+    // 只更新下拉自身的显示，不调 Fomantic API，避免 onChange 递归
+    function syncLangUI(v) {
+      var it = langItemByValue(v);
+      if (!it) return;
+      text.textContent = it.textContent.trim().replace(/\s+/g, ' ');
+      hidden.value = v;
+      $$('.menu > .item', wrap).forEach(function (o) {
+        o.classList.toggle('active', o.getAttribute('data-value') === v);
+      });
+    }
+
+    function syncModelLanguage(it) {
+      if (!window.monaco || !window.editor) return;
+      try {
+        window.monaco.editor.setModelLanguage(window.editor.getModel(),
+          it.getAttribute('data-mode'));
+      } catch (_) {}
+    }
+
+    // 触发原菜单项的 click：切 active + 更新 Monaco 语言，旧逻辑一行都不用改
+    function applyLang(v) {
+      var it = langItemByValue(v);
+      if (!it) return;
+      if (!it.classList.contains('active')) {
+        try { it.click(); } catch (_) {}
+      }
+      var f = $('#submit_code input[name=language]');
+      if (f && window.jQuery) jQuery(f).val(v);
+      syncLangUI(v);
+    }
+
+    if (window.jQuery && jQuery.fn && jQuery.fn.dropdown) {
+      jQuery(wrap).dropdown({ onChange: function (value) { applyLang(value); } });
+    } else {
+      wrap.addEventListener('click', function (e) {
+        var it = e.target && e.target.closest ? e.target.closest('.menu > .item') : null;
+        if (it) applyLang(it.getAttribute('data-value'));
+      });
+    }
+
+    // 全屏下拉改语言时直接改 #languages-menu 的 active class（不触发 click），
+    // 这里把普通下拉显示与 Monaco 模型语言一并同步回来。
+    var mo = new MutationObserver(function () {
+      var a = $('#languages-menu .item.active');
+      if (!a) return;
+      syncLangUI(a.getAttribute('data-value'));
+      syncModelLanguage(a);
+    });
+    mo.observe(menu, { attributes: true, attributeFilter: ['class'], subtree: true });
+  }
+
+  /* ----------------------------------------------------------------------
+   * 普通编辑器区
+   * -------------------------------------------------------------------- */
+  function enhanceNormal() {
+    var form = $('#submit_code');
+    var container = $('#editor-container');
+    if (!form || !container || container.classList.contains('ce-layout')) return;
+
+    container.classList.add('ce-layout');
+
+    // v3：先修列宽（inline !important 覆盖），再把两行 chips 换成全屏同款下拉
+    fixEditorWidth(container);
+    setupLanguageDropdown(container);
+
+    // 顶部工具条
+    var header = null;
+    $$('h4.ui.block.header').forEach(function (h) {
+      if (!header && h.querySelector('#fullscreen-btn')) header = h;
+    });
+    if (header) {
+      header.classList.add('ce-toolbar');
+      var left = $('.ui.left.aligned', header);
+      if (left) {
+        left.className = 'ce-toolbar-title';
+        left.innerHTML = '在线代码编辑器' +
+          '<span class="ce-toolbar-sub">选择语言后编写代码，支持本地草稿自动保存</span>';
+      }
+      var right = $('.ui.right.aligned', header);
+      if (right) right.classList.add('ce-toolbar-actions');
+      // 给两个纯图标按钮补文字
+      $$('a.ui.icon.button, button.ui.icon.button', header).forEach(function (b) {
+        if (b.classList.contains('ce-icon-btn')) return;
+        b.classList.add('ce-icon-btn');
+        var i = $('i.icon', b);
+        var txt = b.id === 'fullscreen-btn' ? '全屏编辑' : '清空代码';
+        if (i && !$('.ce-btn-label', b)) b.appendChild(el('span', 'ce-btn-label', txt));
+
+        // #fullscreen-btn 自身已有 inline onclick="editorexpand()"，
+        // 点文字也会冒泡触发，绝不能再补监听器，否则会切换两次。
+        // 清空按钮的 onclick 只挂在 <i> 上，点补出来的文字不会生效，才需要补一层。
+        if (!b.id && i && i.getAttribute('onclick') && !b.getAttribute('data-ce-bound')) {
+          b.setAttribute('data-ce-bound', '1');
+          b.addEventListener('click', function (e) {
+            if (e.target.tagName === 'I') return;
+            e.preventDefault();
+            try { window.refreshcode(); } catch (_) {}
+          });
+        }
+      });
+      // 快捷键帮助按钮
+      if (!$('#ce-help-btn', header)) {
+        var help = el('button', 'ui button ce-icon-btn', '<i class="help circle outline icon"></i><span class="ce-btn-label">快捷键</span>');
+        help.type = 'button';
+        help.id = 'ce-help-btn';
+        help.title = '查看快捷键 (Shift+Alt+H)';
+        (right || header).appendChild(help);
+      }
+    }
+
+    // 语言项：把版本号收进 title，避免标签过宽
+    $$('#languages-menu .item').forEach(function (it) {
+      var v = $('.ui.right.floated', it);
+      if (v) {
+        it.title = (it.textContent || '').trim().replace(/\s+/g, ' ');
+        if (RUN_OK[it.getAttribute('data-value')]) it.title += ' · 支持在线运行';
+        else it.title += ' · 在线运行暂不支持，请直接提交';
+      }
+    });
+
+    // 主按钮：补快捷键提示
+    var dbg = $('#debug');
+    if (dbg) {
+      dbg.classList.add('ce-btn');
+      if (!$('.ce-kbd', dbg)) dbg.appendChild(el('span', 'ce-kbd', 'Ctrl+Enter'));
+    }
+    var sub = $('#submit');
+    if (sub) {
+      sub.classList.add('ce-btn');
+      if (!$('.ce-kbd', sub)) sub.appendChild(el('span', 'ce-kbd', 'Ctrl+S'));
+    }
+
+    // 状态栏插在表单之后（紧跟提交按钮区）
+    if (!$('#ce-statusbar-normal')) {
+      var bar = makeStatusbar('ce-statusbar-normal');
+      var seg = $('#submit_code > .ui.right.aligned.segment, #submit_code > .ui.center.aligned.segment');
+      if (seg && seg.parentNode) seg.parentNode.insertBefore(bar, seg.nextSibling);
+      else form.appendChild(bar);
+      // 状态栏需要圆角收口，提交区改为平角
+      if (seg) seg.style.borderRadius = '0';
+    }
+
+    enhanceRunPanel($('#run_code'));
+  }
+
+  /* ----------------------------------------------------------------------
+   * 状态栏
+   * -------------------------------------------------------------------- */
+  function makeStatusbar(id) {
+    var bar = el('div', 'ce-statusbar');
+    bar.id = id;
+    bar.innerHTML =
+      '<span class="ce-sb-item"><i class="code icon"></i><b class="ce-sb-lang">—</b></span>' +
+      '<span class="ce-sb-item"><i class="marker icon"></i>行 <b class="ce-sb-line">1</b>, 列 <b class="ce-sb-col">1</b></span>' +
+      '<span class="ce-sb-item"><i class="font icon"></i><b class="ce-sb-chars">0</b> 字符</span>' +
+      '<span class="ce-sb-item ce-sb-run"><i class="play circle icon"></i><span>在线运行：' + RUN_SUMMARY + '</span></span>' +
+      '<span class="ce-sb-spacer"></span>' +
+      '<span class="ce-sb-item ce-sb-save"><i class="check circle icon"></i><span>草稿已自动保存</span></span>' +
+      '<span class="ce-sb-item ce-sb-hint"><span class="ce-kbd">Ctrl+Enter</span> 运行' +
+        '&nbsp; <span class="ce-kbd">Ctrl+S</span> 提交&nbsp; <span class="ce-kbd">Shift+Alt+F</span> 全屏' +
+        '&nbsp; <span class="ce-kbd">Shift+Alt+H</span> 帮助</span>';
+    return bar;
+  }
+
+  function updateStatusbar() {
+    var editors = [];
+    try {
+      if (window.monaco && monaco.editor && monaco.editor.getEditors) {
+        editors = monaco.editor.getEditors();
+      }
+    } catch (_) {}
+    // 全屏时用最后一个实例（后创建的），否则用第一个
+    var ed = null;
+    if ($('#fullscreen-wrapper')) ed = editors[editors.length - 1];
+    else ed = editors[0] || window.editor;
+    if (!ed || typeof ed.getValue !== 'function') return;
+
+    var bars = $$('.ce-statusbar');
+    var val = '';
+    var pos = { lineNumber: 1, column: 1 };
+    try {
+      val = ed.getValue() || '';
+      if (ed.getPosition) pos = ed.getPosition() || pos;
+    } catch (_) { return; }
+
+    var lang = activeLang();
+    bars.forEach(function (bar) {
+      var set = function (sel, txt) { var n = $(sel, bar); if (n) n.textContent = txt; };
+      set('.ce-sb-lang', activeLangName());
+      set('.ce-sb-line', String(pos.lineNumber || 1));
+      set('.ce-sb-col', String(pos.column || 1));
+      set('.ce-sb-chars', String(val.length));
+      var run = $('.ce-sb-run', bar);
+      if (run) {
+        var span = $('span', run);
+        if (span) {
+          if (!lang) span.textContent = '在线运行：' + RUN_SUMMARY;
+          else if (RUN_OK[lang]) span.textContent = '在线运行：支持';
+          else span.textContent = '在线运行：不支持该语言';
+        }
+        run.classList.toggle('ce-sb-offline', !!lang && !RUN_OK[lang]);
+      }
+    });
+  }
+
+  /* ----------------------------------------------------------------------
+   * 运行结果面板增强（普通 + 全屏克隆）
+   * -------------------------------------------------------------------- */
+  function enhanceRunPanel(panel) {
+    if (!panel || panel.classList.contains('ce-run')) return;
+    panel.classList.add('ce-run');
+
+    var h4 = $('h4.ui.block.header', panel);
+    if (h4) {
+      // 旧标题里的裸文字「代码运行状态：」和 judge_result_span 用新徽标代替
+      Array.prototype.slice.call(h4.childNodes).forEach(function (n) {
+        if (n.nodeType === 3) n.parentNode.removeChild(n);   // 文本节点
+      });
+      var oldSpan = $('#judge_result_span, [id$="judge_result_span"]', h4);
+      if (oldSpan) oldSpan.style.display = 'none';
+
+      var title = el('span', 'ce-run-title', '<i class="terminal icon"></i> 测试结果');
+      var st = el('span', 'ce-status', '等待运行');
+      st.setAttribute('data-ce-status', '');
+      var meta = el('span', 'ce-run-meta', '');
+      meta.setAttribute('data-ce-meta', '');
+      h4.insertBefore(title, h4.firstChild);
+      h4.appendChild(st);
+      h4.appendChild(meta);
+      // 关闭按钮放到最后
+      var close = $('.close.icon', h4);
+      if (close) h4.appendChild(close);
+    }
+
+    var segment = $('.ui.bottom.attached.segment', panel);
+    if (!segment) return;
+    var h5s = $$('h5', segment);
+    if (h5s[0]) {
+      h5s[0].appendChild(makeMiniBtn('sample', 'paste', '填入样例'));
+      h5s[0].appendChild(makeMiniBtn('clear', 'trash alternate outline', '清空'));
+    }
+    if (h5s[1]) h5s[1].appendChild(makeMiniBtn('copy', 'copy outline', '复制输出'));
+
+    if (!$('.ce-run-info', segment)) {
+      var info = el('div', 'ce-run-info');
+      info.setAttribute('data-ce-info', '');
+      segment.appendChild(info);
+    }
+  }
+
+  function makeMiniBtn(act, icon, text) {
+    var b = el('button', 'ce-mini-btn',
+      '<i class="' + icon + ' icon"></i><span>' + text + '</span>');
+    b.type = 'button';
+    b.setAttribute('data-ce-act', act);
+    return b;
+  }
+
+  function panelOf(node) {
+    while (node && node !== document) {
+      if (node.classList && node.classList.contains('ce-run')) return node;
+      node = node.parentNode;
+    }
+    return null;
+  }
+
+  function activeRunPanel() {
+    return $('#fullscreen-run-code.ce-run') || $('#run_code.ce-run');
+  }
+
+  /* 从题面样例区抽取第一个输入样例 */
+  function findSampleInput() {
+    var root = $('#fullscreen-wrapper #problem_example') || $('#problem_example');
+    if (!root) return '';
+    var pres = $$('pre', root);
+    for (var i = 0; i < pres.length; i++) {
+      var t = pres[i].textContent.replace(/\u590d\u5236\s*$/, '').trim();
+      if (t) return t;
+    }
+    // 回退到旧逻辑用的 span
+    var spans = $$('span', root);
+    for (var j = 0; j < spans.length; j++) {
+      var s = spans[j].textContent.trim();
+      if (s && s !== '\u590d\u5236') return s;
+    }
+    return '';
+  }
+
+  function setStatus(panel, cls, text) {
+    if (!panel) return;
+    var st = $('[data-ce-status]', panel);
+    if (!st) return;
+    st.className = 'ce-status' + (cls ? ' ' + cls : '');
+    st.textContent = text;
+  }
+  function setMeta(panel, text) {
+    if (!panel) return;
+    var m = $('[data-ce-meta]', panel);
+    if (m) m.textContent = text;
+  }
+  function setInfo(panel, text) {
+    if (!panel) return;
+    var n = $('[data-ce-info]', panel);
+    if (!n) return;
+    if (text) { n.textContent = text; n.classList.add('show'); }
+    else { n.textContent = ''; n.classList.remove('show'); }
+  }
+
+  /* ----------------------------------------------------------------------
+   * 全屏界面增强
+   * -------------------------------------------------------------------- */
+  function enhanceFullscreen(wrapper) {
+    if (!wrapper) return;
+    // 幂等可重入：全屏容器是动态拼装的，任一环节失败也要能在下次补上。
+    // 不再用 ce-full 做 early return，改为逐项检查。
+    var wasDone = wrapper.classList.contains('ce-full');
+    wrapper.classList.add('ce-full');
+
+    var toolbar = $('.toolbar', wrapper);
+    if (toolbar && !toolbar.getAttribute('data-ce-toolbar')) {
+      toolbar.setAttribute('data-ce-toolbar', '1');
+      // 分组：语言 + 主题
+      $$('.ui.selection.dropdown', toolbar).forEach(function (d) {
+        d.title = d.id === 'fullscreen-language-select' ? '选择编程语言' : '选择编辑器主题';
+      });
+      var groups = $$(':scope > .ce-tb-group', toolbar);
+      if (!groups.length) {
+        var g1 = el('div', 'ce-tb-group');
+        var g2 = el('div', 'ce-tb-group ce-tb-right');
+        var nodes = Array.prototype.slice.call(toolbar.children);
+        // 前两个是下拉，其余是按钮组
+        var i = 0;
+        for (; i < nodes.length && i < 2; i++) {
+          if (nodes[i].classList.contains('ui')) g1.appendChild(nodes[i]);
+        }
+        for (; i < nodes.length; i++) g2.appendChild(nodes[i]);
+        toolbar.appendChild(g1);
+        toolbar.appendChild(g2);
+      }
+      var bg = $('.ce-tb-right', toolbar);
+      if (bg) {
+        var sep = $$('div[style*="width: 1px"]', bg);
+        sep.forEach(function (s) { s.className = 'ce-tb-sep'; s.style.cssText = ''; });
+        $$('span[style*="min-width: 40px"]', bg).forEach(function (s) {
+          s.className = 'ce-font-size';
+        });
+        $$('button.ui.button', bg).forEach(function (b) {
+          if (b.getAttribute('data-ce-tb-btn')) return;
+          var title = b.title || '';
+          var map = {
+            '减小字体': ['−', 'ce-font-dec'],
+            '增大字体': ['+', 'ce-font-inc'],
+            '测试代码': ['运行', 'ce-run-btn'],
+            '提交答案': ['提交', 'ce-submit-btn'],
+            '退出全屏': ['退出', 'ce-exit-btn']
+          };
+          var m = map[title];
+          if (!m) return;
+          b.setAttribute('data-ce-tb-btn', '1');
+          b.classList.add(m[1]);
+          // 字号按钮本身已有 +/− 图标，再补文字符号会重复，只保留图标。
+          var isFont = m[1] === 'ce-font-dec' || m[1] === 'ce-font-inc';
+          if (!isFont) b.appendChild(el('span', 'ce-btn-label', m[0]));
+          if (m[1] === 'ce-run-btn') {
+            b.appendChild(el('span', 'ce-kbd', 'Ctrl+Enter'));
+            b.setAttribute('data-ce-run', '1');
+          }
+        });
+        // 字号组标签。分隔条是 buttonGroup 的子节点（bg 的孙节点），
+        // 必须插到它真正的父节点里，否则 insertBefore 会抛 NotFoundError
+        // 并中断后续所有增强（状态栏/上传区/结果面板）。
+        var firstSep = $('.ce-tb-sep', bg);
+        if (firstSep && firstSep.parentNode && !$('.ce-tb-label', bg)) {
+          var lab = el('span', 'ce-tb-label', '字号');
+          firstSep.parentNode.insertBefore(lab, firstSep);
+        }
+      }
+    }
+
+    // 状态栏
+    if (!$('#ce-statusbar-full', wrapper)) {
+      var ew = $('.editor-wrapper', wrapper);
+      var bar = makeStatusbar('ce-statusbar-full');
+      if (ew && ew.parentNode) ew.parentNode.insertBefore(bar, ew.nextSibling);
+    }
+
+    // 上传区
+    $$('.ui.form', wrapper).forEach(function (f) {
+      if (f.querySelector('input[type=file]')) f.classList.add('ce-upload');
+    });
+
+    // v2：桌面把上传区并入状态栏，省掉一整行高度还给代码区。
+    // 手机端是上下分栏布局且用户认可，保持原样不动。
+    if (window.innerWidth >= 768) {
+      var fullBar = $('#ce-statusbar-full', wrapper);
+      var up = $('.ce-upload', wrapper);
+      if (fullBar && up && up.parentNode !== fullBar) {
+        up.classList.add('ce-upload-inline');
+        up.style.marginTop = '0';
+        fullBar.appendChild(up);
+      }
+    }
+
+    // 运行结果面板
+    var rp = $('#fullscreen-run-code', wrapper) || $('#fullscreen-run-code');
+    enhanceRunPanel(rp);
+  }
+
+  /* ----------------------------------------------------------------------
+   * 快捷键帮助
+   * -------------------------------------------------------------------- */
+  function toggleHelp(forceClose) {
+    var mask = $('#ce-help-mask');
+    if (mask) { mask.remove(); return; }
+    if (forceClose) return;
+    var m = el('div', 'ce-help-mask');
+    m.id = 'ce-help-mask';
+    var rows = [
+      ['运行 / 测试当前代码', 'Ctrl + Enter'],
+      ['提交答案', 'Ctrl + S'],
+      ['切换全屏编辑器', 'Shift + Alt + F'],
+      ['退出全屏', 'Esc'],
+      ['清空代码', 'Shift + Alt + C'],
+      ['填入题面样例输入', 'Shift + Alt + I'],
+      ['打开本帮助', 'Shift + Alt + H'],
+      ['编辑器内查找 / 替换', 'Ctrl + F / Ctrl + H'],
+      ['编辑器内字号缩放', 'Ctrl + 鼠标滚轮']
+    ];
+    var html = '<h3><i class="keyboard outline icon"></i> 编辑器快捷键</h3>' +
+      '<div class="ce-help-sub">让代码编写、测试、提交一气呵成</div>';
+    rows.forEach(function (r) {
+      html += '<div class="ce-help-row"><span>' + r[0] + '</span><span class="ce-kbd">' + r[1] + '</span></div>';
+    });
+    html += '<div class="ce-help-note">在线运行支持 <b>C++ / Python 3 / Python 2 / Node.js / C</b>，' +
+      '在隔离沙箱中执行，可查看标准输出、编译/运行错误与耗时。' +
+      'Java、Pascal、C#、Ruby、Haskell 等语言请直接提交评测。<br>' +
+      '代码会按题目 + 语言自动保存到本地草稿，刷新页面不会丢失。</div>' +
+      '<button type="button" class="ui primary button ce-help-close">知道了</button>';
+    var card = el('div', 'ce-help-card', html);
+    m.appendChild(card);
+    document.body.appendChild(m);
+    m.addEventListener('click', function (e) {
+      if (e.target === m || e.target.closest('.ce-help-close')) m.remove();
+    });
+  }
+
+  /* ----------------------------------------------------------------------
+   * 事件委托
+   * -------------------------------------------------------------------- */
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+
+    // 快捷键帮助按钮
+    if (t.closest && t.closest('#ce-help-btn')) { e.preventDefault(); toggleHelp(); return; }
+
+    // 结果面板小按钮
+    var btn = t.closest && t.closest('[data-ce-act]');
+    if (btn) {
+      e.preventDefault();
+      var panel = panelOf(btn);
+      if (!panel) return;
+      var act = btn.getAttribute('data-ce-act');
+      var stdin = $('textarea.run_code_stdin', panel);
+      var stdout = $('textarea.run_code_stdout', panel);
+      if (act === 'sample') {
+        var s = findSampleInput();
+        if (stdin) { stdin.value = s; stdin.style.height = 'auto'; stdin.style.height = stdin.scrollHeight + 'px'; }
+        setStatus(panel, '', s ? '已填入样例输入' : '题面没有可识别的样例');
+      } else if (act === 'clear') {
+        if (stdin) stdin.value = '';
+        if (stdout) stdout.value = '';
+        setInfo(panel, '');
+        setMeta(panel, '');
+        setStatus(panel, '', '已清空');
+      } else if (act === 'copy') {
+        var text = stdout ? stdout.value : '';
+        if (!text) { setStatus(panel, '', '输出为空'); return; }
+        var done = function () { setStatus(panel, 's-ok', '输出已复制'); };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text, done); });
+        } else fallbackCopy(text, done);
+      }
+      return;
+    }
+
+    // 点「测试代码」按钮 → 立即显示运行中状态
+    var runBtn = t.closest && (t.closest('#debug') || t.closest('[data-ce-run]'));
+    if (runBtn) {
+      var p = activeRunPanel();
+      setStatus(p, 's-running', '运行中…');
+      setInfo(p, '');
+      setMeta(p, '');
+      return;
+    }
+  }, true);
+
+  function fallbackCopy(text, cb) {
+    var ta = el('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (_) {}
+    ta.remove();
+    if (cb) cb();
+  }
+
+  /* 快捷键 */
+  document.addEventListener('keydown', function (e) {
+    var mod = e.ctrlKey || e.metaKey;
+    var inEditor = !!(e.target && e.target.closest &&
+      (e.target.closest('.monaco-editor') || e.target.closest('input') || e.target.closest('textarea')));
+
+    // Esc：关闭帮助 / 退出全屏
+    if (e.key === 'Escape') {
+      if ($('#ce-help-mask')) { toggleHelp(true); e.preventDefault(); return; }
+      if ($('#fullscreen-wrapper')) {
+        try { window.editorexpand(); } catch (_) {}
+        e.preventDefault();
+        return;
+      }
+    }
+    if (mod && e.key === 'Enter') {
+      e.preventDefault();
+      runCode();
+      return;
+    }
+    if (mod && (e.key === 's' || e.key === 'S')) {
+      e.preventDefault();
+      submitCode();
+      return;
+    }
+    if (e.shiftKey && e.altKey) {
+      var k = String(e.key).toLowerCase();
+      if (k === 'f') { e.preventDefault(); try { window.editorexpand(); } catch (_) {} return; }
+      if (k === 'h') { e.preventDefault(); toggleHelp(); return; }
+      if (k === 'c') { e.preventDefault(); try { window.refreshcode(); } catch (_) {} return; }
+      if (k === 'i') {
+        e.preventDefault();
+        var p = activeRunPanel();
+        if (p) p.style.display = 'block';
+        var s = findSampleInput();
+        var stdin = p ? $('textarea.run_code_stdin', p) : null;
+        if (stdin) { stdin.value = s; stdin.style.height = 'auto'; stdin.style.height = stdin.scrollHeight + 'px'; }
+        setStatus(p, '', s ? '已填入样例输入' : '题面没有可识别的样例');
+        return;
+      }
+    }
+  });
+
+  function runCode() {
+    var btn = $('#fullscreen-wrapper [data-ce-run]') || $('#debug');
+    if (btn) { btn.click(); return; }
+    try { window.run_code(); } catch (_) {}
+  }
+  function submitCode() {
+    var btn = $('#fullscreen-wrapper .ce-submit-btn') || $('#submit');
+    if (btn) { btn.click(); return; }
+    try {
+      window.set_ok();
+      var f = $('#submit_code');
+      if (f) HTMLFormElement.prototype.submit.call(f);
+    } catch (_) {}
+  }
+
+  /* ----------------------------------------------------------------------
+   * 接管「测试代码」ajax 结果的补充展示（原 run_code 逻辑保持不变）
+   * -------------------------------------------------------------------- */
+  function hookAjax() {
+    if (!window.jQuery || !jQuery(document).ajaxSuccess) return;
+    jQuery(document).ajaxSuccess(function (evt, xhr, settings, data) {
+      var url = (settings && settings.url) || '';
+      if (url.indexOf('/codetest') < 0) return;
+      var panel = activeRunPanel();
+      if (!panel) return;
+      data = data || {};
+      var stdout = $('textarea.run_code_stdout', panel);
+
+      if (data.not_allowed_error) {
+        setStatus(panel, 's-err', String(data.not_allowed_error).slice(0, 60));
+        setInfo(panel, String(data.not_allowed_error));
+        setMeta(panel, '');
+        return;
+      }
+      if (data.error) {
+        setStatus(panel, 's-err', String(data.error));
+        setInfo(panel, data.info || String(data.error));
+        setMeta(panel, data.cpu_time ? '耗时 ' + data.cpu_time + ' ms' : '');
+        // 编译/运行错误不放进输出框，避免和输出混淆
+        if (stdout) stdout.value = '';
+        return;
+      }
+      if (data.info) {
+        setStatus(panel, 's-err', '编译 / 运行信息');
+        setInfo(panel, data.info);
+        setMeta(panel, data.cpu_time ? '耗时 ' + data.cpu_time + ' ms' : '');
+        return;
+      }
+      setStatus(panel, 's-ok', '运行完成');
+      setInfo(panel, '');
+      setMeta(panel, (data.cpu_time != null ? '耗时 ' + data.cpu_time + ' ms' : '') +
+        (data.memory ? ' · 内存 ' + Math.round(data.memory / 1024) + ' KB' : ''));
+    });
+  }
+
+  /* ----------------------------------------------------------------------
+   * 启动
+   * -------------------------------------------------------------------- */
+  function boot() {
+    enhanceNormal();
+    hookAjax();
+
+    var obs = new MutationObserver(function () {
+      var fs = $('#fullscreen-wrapper');
+      if (fs) enhanceFullscreen(fs);
+      else enhanceNormal();          // 退出全屏后普通区可能存在新节点
+      var rp = $('#run_code');
+      if (rp && !rp.classList.contains('ce-run')) enhanceRunPanel(rp);
+    });
+    obs.observe(document.body, { childList: true, subtree: false });
+
+    // 全屏 wrapper 是 append 到 body 的直接子节点，subtree:false 足够；
+    // 但内部按钮由脚本逐步追加，延时再补一次更保险
+    setTimeout(function () {
+      var fs = $('#fullscreen-wrapper');
+      if (fs) enhanceFullscreen(fs);
+    }, 1200);
+
+    setInterval(updateStatusbar, 900);
+    setTimeout(updateStatusbar, 1500);
+
+    // 暗色切换时同步全屏容器 class（原逻辑监听的是自定义事件）
+    window.addEventListener('storage', function (e) {
+      if (e.key !== 'dark-mode') return;
+      var fs = $('#fullscreen-wrapper');
+      if (fs) fs.classList.toggle('dark-mode', e.newValue === '1');
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else boot();
+})();

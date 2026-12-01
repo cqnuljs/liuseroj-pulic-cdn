@@ -1,0 +1,28 @@
+css
+/* 暗黑模式 */
+.monaco-editor,
+.monaco-editor .margin,
+.monaco-editor .inputarea.ime-input {
+    background-color: #1e1e1e;
+    color: #d4d4d4;
+}
+
+.monaco-editor .selected-text {
+    background-color: #3a3d41;
+}
+
+.monaco-editor .cursor {
+    border-color: #d4d4d4;
+}
+
+.monaco-editor .line-numbers {
+    color: #858585;
+}
+
+.monaco-editor .token.comment {
+    color: #6a9955;
+}
+
+.monaco-editor .token.string {
+    color: #ce9178;
+}

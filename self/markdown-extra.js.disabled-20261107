@@ -1,0 +1,119 @@
+/* ==========================================================================
+ * 代码块「复制」按钮 —— 全站唯一实现（2026-11-06）
+ *
+ * 静态代码块：utility.js / mdEnhanceHtml() 输出 .md-code-wrap + [data-md-copy]
+ * 本脚本负责：
+ *   1. 事件委托处理所有（含 AJAX 预览、全屏模式 cloneNode）的复制按钮；
+ *   2. 给旧模板里未被包裹的 <pre><code> 自动补一层 wrap 和按钮
+ *      （/submission/ 详情页除外：完全保持原始渲染）；
+ *   3. 兼容没有 <code> 子元素的 pre。
+ * 按钮完全沿用站点原生的 .copy-button.ui.button（浅灰底 / 切角 / 14px 加粗），
+ * DOM 也用 <a>；旧版 problem.ejs / paste.ejs 的注入已移除，CSS 里另有
+ * display:none 兜底，确保一个代码块只有一个「复制」按钮、不串题。
+ * ========================================================================== */
+(function () {
+  'use strict';
+
+  var WRAP_CLASS = 'md-code-wrap';
+  // 提交详情页不显示复制按钮（用户要求）
+  var NO_COPY_PAGE = /^\/submission(?:\/|$)/.test(location.pathname);
+
+  function fallbackCopy(text) {
+    return new Promise(function (resolve) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:-1000px;left:-1000px;opacity:0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      resolve(ok);
+    });
+  }
+
+  function copy(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).then(function () { return true; },
+                                                     function () { return fallbackCopy(text); });
+    }
+    return fallbackCopy(text);
+  }
+
+  // 事件委托：静态代码块、异步预览、全屏克隆出的节点都生效
+  document.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('[data-md-copy]') : null;
+    if (!btn) return;
+    var wrap = btn.closest('.' + WRAP_CLASS);
+    if (!wrap) return;
+    var pre = wrap.querySelector('pre');
+    if (!pre) return;
+    var code = pre.querySelector('code') || pre;
+    e.preventDefault();
+    copy(code.textContent || '').then(function (ok) {
+      if (!btn.getAttribute('data-label')) btn.setAttribute('data-label', btn.textContent || '复制');
+      var old = btn.getAttribute('data-label');
+      btn.textContent = ok ? '复制成功' : '复制失败';
+      if (ok) btn.classList.add('copied');
+      setTimeout(function () {
+        btn.textContent = old;
+        btn.classList.remove('copied');
+      }, 500);
+    });
+  });
+
+  // 旧模板 / 动态内容里未被包裹的 Markdown 代码块补按钮
+  // 只处理 <pre><code>，跳过运行输出等纯文本 pre；已有 wrap 的一律跳过（幂等）
+  function enhance(root) {
+    var scope = (root && root.querySelectorAll) ? root : document;
+    var pres = scope.querySelectorAll('pre');
+    for (var i = 0; i < pres.length; i++) {
+      var pre = pres[i];
+      if (!pre.querySelector('code')) continue;
+      if (pre.closest('.' + WRAP_CLASS)) continue;
+      if (pre.closest('#editor-container, .monaco-editor, [contenteditable="true"]')) continue;
+      // 提交详情页保持原始渲染：不包裹、不加热、无按钮（对照 yanhaozhe.cn 原始版）
+      if (NO_COPY_PAGE) continue;
+      var wrap = document.createElement('div');
+      wrap.className = WRAP_CLASS + ' md-code-wrap--bare';
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+      pre.classList.add('md-code');
+      if (!NO_COPY_PAGE) {
+        var btn = document.createElement('a');
+        btn.className = 'copy-button ui button md-copy-btn';
+        btn.setAttribute('data-md-copy', '');
+        btn.title = '复制代码';
+        btn.textContent = '复制';
+        wrap.insertBefore(btn, pre);
+      }
+    }
+  }
+
+  var timer = null;
+  function scheduleEnhance() {
+    if (timer) return;
+    timer = setTimeout(function () { timer = null; enhance(document); }, 120);
+  }
+
+  function init() {
+  if (NO_COPY_PAGE) {
+    document.querySelectorAll('[data-md-copy]').forEach(function (b) { b.remove(); });
+  }
+
+    enhance(document);
+    if (window.MutationObserver) {
+      var mo = new MutationObserver(function (records) {
+        for (var i = 0; i < records.length; i++) {
+          if (records[i].addedNodes && records[i].addedNodes.length) { scheduleEnhance(); return; }
+        }
+      });
+      try { mo.observe(document.documentElement, { childList: true, subtree: true }); } catch (e) { /* ignore */ }
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+  window.addEventListener('load', function () { enhance(document); });
+})();

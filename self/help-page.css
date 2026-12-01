@@ -1,0 +1,458 @@
+/* ==========================================================================
+   帮助中心（/help）
+   版式参考 NWPUOJ 的 app-help 页面：左侧目录 + 右侧 Markdown 正文。
+   这里按本站 Semantic UI 外壳重写，不引入它那套设计系统。
+   ========================================================================== */
+
+.help-wrap {
+  --hp-text: #1f2328;
+  --hp-muted: #6b7280;
+  --hp-border: #e3e6ea;
+  --hp-border-soft: #eef1f4;
+  --hp-soft: #f6f8fa;
+  --hp-accent: #2185d0;
+  --hp-code-bg: #f3f5f7;
+  --hp-code-text: #b4325b;
+  --hp-zebra: rgba(0, 0, 0, .016);
+  --hp-accent-soft: rgba(33, 133, 208, .10);
+
+  max-width: 1180px;
+  margin: 0 auto 2.5rem;
+  padding: 1.6rem 0 0;
+}
+
+html.oj-dark .help-wrap,
+body.dark-mode .help-wrap {
+  --hp-text: #e6e8eb;
+  --hp-muted: #9aa4b2;
+  --hp-border: #333a44;
+  --hp-border-soft: #2a3038;
+  --hp-soft: #1d2229;
+  --hp-accent: #5aa9e6;
+  --hp-code-bg: #1b2027;
+  --hp-code-text: #f08ca8;
+  --hp-zebra: rgba(255, 255, 255, .028);
+  --hp-accent-soft: rgba(90, 169, 230, .16);
+}
+
+/* ---------------------------------------------- 页头 */
+
+.help-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.2rem;
+  flex-wrap: wrap;
+  padding-bottom: 1rem;
+  margin-bottom: 1.6rem;
+  border-bottom: 1px solid var(--hp-border-soft);
+}
+
+.help-head-main { min-width: 0; }
+
+.help-kicker {
+  display: inline-block;
+  font-size: 11px;
+  letter-spacing: .14em;
+  font-weight: 600;
+  color: var(--hp-muted);
+  text-transform: uppercase;
+}
+
+.help-head h1 {
+  margin: .25rem 0 .3rem;
+  font-size: 26px;
+  line-height: 1.25;
+  font-weight: 600;
+  color: var(--hp-text);
+}
+
+.help-sub {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--hp-muted);
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  flex-wrap: wrap;
+}
+
+.help-rev {
+  padding: 1px 7px;
+  border: 1px solid var(--hp-border);
+  border-radius: 10px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.help-sub-dot { color: var(--hp-border); }
+
+/* ---------------------------------------------- 同组文档切换 */
+
+.doc-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  margin: -.6rem 0 1.5rem;
+}
+
+.doc-switch-item {
+  display: inline-block;
+  padding: .34rem .85rem;
+  border: 1px solid var(--hp-border);
+  border-radius: 14px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--hp-muted);
+  text-decoration: none;
+  transition: color .12s, border-color .12s, background .12s;
+}
+
+.doc-switch-item:hover {
+  color: var(--hp-accent);
+  border-color: var(--hp-accent);
+  text-decoration: none;
+}
+
+.doc-switch-item.is-active {
+  color: var(--hp-accent);
+  border-color: var(--hp-accent);
+  background: var(--hp-accent-soft);
+  font-weight: 600;
+}
+
+/* 帮助中心与规则与权益之间的分组分隔 */
+.doc-switch-sep {
+  width: 1px;
+  height: 17px;
+  align-self: center;
+  margin: 0 .2rem;
+  background: var(--hp-border);
+}
+
+/* ---------------------------------------------- 页脚版本行 */
+
+.doc-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem 1.2rem;
+  margin-top: 2.6rem;
+  padding-top: .9rem;
+  border-top: 1px solid var(--hp-border-soft);
+  font-size: 12.5px;
+  color: var(--hp-muted);
+}
+
+.doc-foot nav { margin-left: auto; }
+.doc-foot a { color: var(--hp-muted); text-decoration: none; }
+.doc-foot a:hover { color: var(--hp-accent); }
+
+.help-head-actions {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  flex-wrap: wrap;
+}
+
+.help-head-actions .ui.button { margin: 0; }
+
+/* ---------------------------------------------- 两栏 */
+
+.help-body {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: 2.6rem;
+  align-items: start;
+}
+
+.help-toc {
+  position: sticky;
+  top: 1.2rem;
+  align-self: start;
+  max-height: calc(100vh - 3rem);
+  overflow-y: auto;
+  padding-left: .9rem;
+  border-left: 2px solid var(--hp-border-soft);
+}
+
+.help-toc strong {
+  display: block;
+  margin-bottom: .55rem;
+  font-size: 11px;
+  letter-spacing: .1em;
+  font-weight: 600;
+  color: var(--hp-muted);
+  text-transform: uppercase;
+}
+
+.help-toc nav {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.help-toc a {
+  display: block;
+  padding: .25rem 0 .25rem .55rem;
+  margin-left: -.9rem;
+  border-left: 2px solid transparent;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--hp-muted);
+  text-decoration: none;
+  transition: color .12s, border-color .12s;
+}
+
+.help-toc a:hover { color: var(--hp-accent); }
+
+.help-toc a.is-active {
+  color: var(--hp-accent);
+  border-left-color: var(--hp-accent);
+  font-weight: 600;
+}
+
+/* ---------------------------------------------- 正文排版 */
+
+.help-content {
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.85;
+  color: var(--hp-text);
+  overflow-wrap: break-word;
+}
+
+.help-content > *:first-child { margin-top: 0; }
+
+.help-content h1,
+.help-content h2,
+.help-content h3,
+.help-content h4 {
+  color: var(--hp-text);
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+.help-content h1 {
+  font-size: 24px;
+  margin: 2rem 0 .8rem;
+}
+
+.help-content h2 {
+  font-size: 20px;
+  margin: 2.4rem 0 .9rem;
+  padding-bottom: .45rem;
+  border-bottom: 1px solid var(--hp-border-soft);
+  scroll-margin-top: 80px;
+}
+
+.help-content h2:first-child { margin-top: 0; }
+
+.help-content h3 {
+  font-size: 16.5px;
+  margin: 1.7rem 0 .6rem;
+  scroll-margin-top: 80px;
+}
+
+.help-content h4 {
+  font-size: 15px;
+  margin: 1.3rem 0 .5rem;
+  color: var(--hp-muted);
+}
+
+.help-content p { margin: .75rem 0; }
+
+.help-content a {
+  color: var(--hp-accent);
+  text-decoration: none;
+}
+
+.help-content a:hover { text-decoration: underline; }
+
+.help-content ul,
+.help-content ol {
+  margin: .7rem 0;
+  padding-left: 1.5rem;
+}
+
+.help-content li { margin: .3rem 0; }
+
+.help-content li > ul,
+.help-content li > ol { margin: .3rem 0; }
+
+.help-content strong { font-weight: 600; }
+
+.help-content hr {
+  margin: 2rem 0;
+  border: 0;
+  border-top: 1px solid var(--hp-border-soft);
+}
+
+/* 行内代码 */
+.help-content code {
+  padding: .12em .4em;
+  border-radius: 4px;
+  background: var(--hp-code-bg);
+  color: var(--hp-code-text);
+  font-family: 'Fira Mono', 'Noto Sans Mono CJK SC', Consolas, Menlo, monospace;
+  font-size: .88em;
+}
+
+/* 代码块 */
+.help-content pre {
+  margin: 1rem 0;
+  padding: .9rem 1rem;
+  border: 1px solid var(--hp-border-soft);
+  border-radius: 6px;
+  background: var(--hp-code-bg);
+  overflow-x: auto;
+  line-height: 1.65;
+}
+
+.help-content pre code {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--hp-text);
+  font-size: 13px;
+  white-space: pre;
+}
+
+/* 引用 */
+.help-content blockquote {
+  margin: 1rem 0;
+  padding: .55rem 1rem;
+  border-left: 3px solid var(--hp-border);
+  background: var(--hp-soft);
+  color: var(--hp-muted);
+}
+
+.help-content blockquote > *:first-child { margin-top: 0; }
+.help-content blockquote > *:last-child { margin-bottom: 0; }
+
+/* 表格 */
+.help-content .md-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 1rem 0;
+}
+
+.help-content table {
+  width: 100%;
+  margin: 1rem 0;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.help-content .md-table-wrap > table { margin: 0; }
+
+.help-content table th,
+.help-content table td {
+  padding: .5rem .7rem;
+  border: 1px solid var(--hp-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.help-content table th {
+  background: var(--hp-soft);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.help-content table tr:nth-child(even) td { background: var(--hp-zebra); }
+
+/* 站内 Markdown 会把表格渲染成 <table class="ui structured celled table">，
+   Semantic 给它自带白底和浅色边框，暗色下会闪白，这里压成跟随主题。 */
+.help-content table.ui.table {
+  background: transparent;
+  border-color: var(--hp-border);
+  box-shadow: none;
+}
+html.oj-dark .help-content table.ui.table,
+body.dark-mode .help-content table.ui.table { background: transparent; }
+
+/* 图片 */
+.help-content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+
+/* ---------------------------------------------- 窄屏 */
+
+@media (max-width: 900px) {
+  .help-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.2rem;
+  }
+
+  .help-toc {
+    position: static;
+    max-height: none;
+    padding: .6rem 0 .7rem;
+    border-left: none;
+    border-top: 1px solid var(--hp-border-soft);
+    border-bottom: 1px solid var(--hp-border-soft);
+  }
+
+  .help-toc nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: .35rem;
+    padding-bottom: .2rem;
+  }
+
+  .help-toc a {
+    flex: 0 0 auto;
+    padding: .22rem .6rem;
+    margin-left: 0;
+    border-left: none;
+    border: 1px solid var(--hp-border);
+    border-radius: 12px;
+    white-space: nowrap;
+    font-size: 12.5px;
+  }
+
+  .help-toc a.is-active {
+    border-color: var(--hp-accent);
+    background: var(--hp-accent-soft);
+  }
+
+  .help-content { font-size: 14.5px; }
+  .help-content h2 { font-size: 18.5px; margin-top: 2rem; }
+  .help-content h3 { font-size: 16px; }
+
+  .help-head h1 { font-size: 22px; }
+  .help-head-actions { width: 100%; }
+  .help-head-actions .ui.button { flex: 1 1 auto; }
+}
+
+@media (max-width: 767px) {
+  /* Semantic / Fomantic 在 767px 以下把 .ui.table 的 thead/tbody/tr/td 全部改成
+     display:block 且带 !important（.ui.table:not(.unstackable) 那条规则），
+     帮助页表格会被拆成堆叠块、表头也竖排。这里用同等权重 + !important 还原成表格，
+     超宽时在 .md-table-wrap 里横向滚动。 */
+  .help-content .md-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .help-content table.ui.table { display: table !important; min-width: 460px; }
+  .help-content table.ui.table > thead { display: table-header-group !important; }
+  .help-content table.ui.table > tbody { display: table-row-group !important; }
+  .help-content table.ui.table > tfoot { display: table-footer-group !important; }
+  .help-content table.ui.table > thead > tr,
+  .help-content table.ui.table > tbody > tr { display: table-row !important; }
+  .help-content table.ui.table > thead > tr > th,
+  .help-content table.ui.table > tbody > tr > td {
+    display: table-cell !important;
+    width: auto !important;
+    white-space: normal;
+    border-bottom: 1px solid var(--hp-border);
+  }
+}
+
+@media (max-width: 600px) {
+  .help-content table { font-size: 13px; }
+  .help-content table th,
+  .help-content table td { padding: .4rem .5rem; }
+  .help-content table th { white-space: normal; }
+}

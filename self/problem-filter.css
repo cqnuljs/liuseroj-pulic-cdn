@@ -1,0 +1,519 @@
+/* ===========================================================
+ * 题库页筛选区（洛谷式 query 筛选 + Semantic 搜索）
+ * - 颜色 / 圆角 / 阴影全部走 header 定义的 --oj-* 令牌，亮暗自动跟随
+ * - 只改视觉：控件 id / form action / href / JS 钩子一律不动
+ * =========================================================== */
+
+/* ---------- 外层筛选卡片 ---------- */
+.pf-panel {
+  background: var(--oj-panel, #fff);
+  border: 1px solid var(--oj-border, #e5e8ee);
+  border-radius: var(--oj-radius, 10px);
+  padding: 14px 16px 13px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .025);
+}
+
+/* ---------- 顶部工具行 ---------- */
+.pf-bar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+
+/* 搜索框（Semantic .ui.search：输入即出候选，点候选进题目，回车＝搜索） */
+.pf-search {
+  display: flex; align-items: center; gap: 12px;
+  flex: 1 1 360px; min-width: 240px; max-width: 520px;
+}
+.pf-search .ui.search { position: relative; flex: 1 1 auto; min-width: 0; width: auto; }
+.pf-search .ui.search > .ui.input {
+  width: 100%;
+  border-radius: var(--oj-radius, 10px) !important;
+  box-shadow: 0 0 0 1px var(--oj-border, #e5e8ee) inset !important;
+  background: var(--oj-panel, #fff) !important;
+  transition: box-shadow .16s ease;
+}
+.pf-search .ui.search > .ui.input:focus-within {
+  box-shadow: 0 0 0 2px var(--oj-accent, #3a6fd8) inset !important;
+}
+.pf-search .ui.search > .ui.input > input {
+  width: 100%; height: 36px;
+  font-size: 13.5px;
+  color: var(--oj-text, #303845);
+  background: transparent !important;
+  border: 0 !important;
+}
+.pf-search .ui.search > .ui.input > input::placeholder { color: var(--oj-text-mute, #98a1b1); }
+.pf-search .ui.search > .ui.input > .icon { opacity: .55; }
+
+/* 下拉候选：重画成与本站一致的浮层 */
+.pf-search .ui.search > .results {
+  top: 100%; left: 0; right: auto; width: 100%; min-width: 0;
+  margin: 6px 0 0; padding: 5px;
+  border: 1px solid var(--oj-border, #e5e8ee);
+  border-radius: var(--oj-radius, 10px);
+  background: var(--oj-panel, #fff);
+  box-shadow: var(--oj-pop-shadow, 0 6px 20px rgba(0, 0, 0, .12));
+  max-height: 320px; overflow-y: auto;
+  z-index: 950;
+}
+.pf-search .ui.search > .results .result {
+  padding: 8px 10px !important;
+  border: 0 !important; border-radius: var(--oj-radius-sm, 7px);
+  box-shadow: none !important;
+  font-size: 13.5px; line-height: 1.45;
+  color: var(--oj-text, #303845);
+}
+.pf-search .ui.search > .results .result .title,
+.pf-search .ui.search > .results .result .name {
+  color: var(--oj-text, #303845); font-weight: 400;
+}
+.pf-search .ui.search > .results .result.active,
+.pf-search .ui.search > .results .result:hover {
+  background: var(--oj-hover-bg, #f3f6fc) !important;
+  color: var(--oj-accent, #3a6fd8);
+}
+.pf-search .ui.search > .results .message { color: var(--oj-text-mute, #98a1b1); font-size: 13px; }
+
+/* 「搜索题面」勾选 */
+.pf-search .pf-check {
+  display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto;
+  height: 32px; padding: 0 10px;
+  border: 1px solid transparent; border-radius: var(--oj-radius-sm, 7px);
+  font-size: 12.5px; line-height: 1;
+  color: var(--oj-text-weak, #6b7383);
+  white-space: nowrap; cursor: pointer; user-select: none;
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.pf-search .pf-check input {
+  width: 14px; height: 14px; margin: 0; cursor: pointer;
+  accent-color: var(--oj-accent, #3a6fd8);
+}
+.pf-search .pf-check:hover { background: var(--oj-hover-bg, #f3f6fc); color: var(--oj-text, #303845); }
+.pf-search .pf-check:has(input:checked) {
+  background: var(--oj-accent-weak, #eaf1fd);
+  border-color: var(--oj-accent, #3a6fd8);
+  color: var(--oj-accent, #3a6fd8);
+}
+
+/* ---------- 工具栏右侧按钮 ---------- */
+.pf-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+.pf-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 34px; padding: 0 13px;
+  border: 1px solid var(--oj-border, #e5e8ee);
+  border-radius: var(--oj-radius-sm, 7px);
+  background: var(--oj-panel, #fff);
+  color: var(--oj-text-weak, #6b7383);
+  font-size: 13px; font-weight: 500; line-height: 1; white-space: nowrap;
+  cursor: pointer; text-decoration: none !important;
+  transition: background .15s ease, color .15s ease, border-color .15s ease, transform .08s ease;
+}
+.pf-btn:hover {
+  background: var(--oj-hover-bg, #f3f6fc);
+  border-color: var(--oj-accent, #3a6fd8);
+  color: var(--oj-accent, #3a6fd8);
+}
+.pf-btn:active { transform: translateY(1px); }
+.pf-btn i.icon { margin: 0 !important; font-size: 13px; }
+.pf-btn.is-on {
+  background: var(--oj-accent-weak, #eaf1fd);
+  border-color: var(--oj-accent, #3a6fd8);
+  color: var(--oj-accent, #3a6fd8);
+}
+.pf-btn .pf-count {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 16px; height: 16px; padding: 0 4px;
+  border-radius: 8px; background: var(--oj-accent, #3a6fd8); color: #fff;
+  font-size: 11px;
+}
+
+/* 添加题目（Semantic 下拉按钮）与主按钮配色对齐 */
+.pf-tools .ui.mini.buttons { margin: 0 !important; }
+.pf-tools .ui.labeled.icon.button {
+  height: 34px; font-size: 13px; font-weight: 500;
+  border-radius: var(--oj-radius-sm, 7px) !important;
+  background: var(--oj-accent, #3a6fd8) !important;
+  color: #fff !important;
+  box-shadow: none !important;
+}
+.pf-tools .ui.labeled.icon.button:hover { filter: brightness(1.08); }
+
+/* ---------- 难度 chips ---------- */
+.pf-row {
+  display: flex; align-items: flex-start; gap: 12px;
+  margin-top: 12px; padding-top: 12px;
+  border-top: 1px solid var(--oj-border, #e5e8ee);
+}
+.pf-label {
+  flex: 0 0 auto; min-width: 34px; padding-top: 6px;
+  color: var(--oj-text-mute, #98a1b1);
+  font-size: 12.5px; font-weight: 600; letter-spacing: .04em;
+}
+.pf-chips { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; min-width: 0; }
+.pf-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 28px; padding: 0 11px;
+  border: 1px solid var(--oj-border, #e5e8ee);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--oj-text-weak, #6b7383);
+  font-size: 12.5px; white-space: nowrap;
+  text-decoration: none !important;
+  transition: background .14s ease, border-color .14s ease, color .14s ease, box-shadow .14s ease;
+}
+.pf-chip:hover {
+  background: var(--oj-hover-bg, #f3f6fc);
+  border-color: var(--oj-accent, #3a6fd8);
+  color: var(--oj-accent, #3a6fd8);
+}
+.pf-chip .pf-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: currentColor; flex: 0 0 auto;
+}
+.pf-chip.is-on {
+  border-color: transparent;
+  color: #fff;
+  background: var(--pf-c, var(--oj-accent, #3a6fd8));
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .13);
+}
+.pf-chip.is-on .pf-dot { background: rgba(255, 255, 255, .85); }
+/* 未选中：只有圆点带难度色，文字/描边保持中性（暗色下黑色整块才不消失） */
+.pf-chip[data-color] { color: var(--oj-text-weak, #6b7383); border-color: var(--oj-border, #e5e8ee); }
+.pf-chip[data-color] .pf-dot { background: var(--pf-c); }
+.pf-chip[data-color]:hover { border-color: var(--pf-c); color: var(--pf-c); }
+.pf-chip[data-color].is-on { color: #fff; border-color: transparent; }
+.pf-chip.pf-all { color: var(--oj-text, #303845); }
+.pf-chip.pf-all.is-on {
+  background: var(--oj-text, #303845);
+  color: var(--oj-panel, #fff);
+  box-shadow: none;
+}
+
+/* 表头「题目名称」右侧：显示/隐藏标签（洛谷把开关直接放在标签列的表头上） */
+.pf-th-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pf-tagswitch {
+  flex: 0 0 auto;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  height: 22px; padding: 0 7px; margin-left: auto;
+  border: 1px solid transparent; border-radius: 11px;
+  background: transparent;
+  color: var(--oj-text-mute, #98a1b1);
+  font-size: 12px; font-weight: 500; line-height: 1; white-space: nowrap;
+  cursor: pointer; text-decoration: none !important; user-select: none;
+  transition: color .14s ease, background .14s ease, border-color .14s ease;
+}
+.pf-tagswitch:hover {
+  color: var(--oj-accent, #3a6fd8);
+  background: var(--oj-accent-weak, #eaf1fd);
+}
+.pf-tagswitch:active { transform: translateY(1px); }
+.pf-tagswitch i.icon { margin: 0 !important; font-size: 11px; }
+.pf-tagswitch.is-on {
+  color: var(--oj-accent, #3a6fd8);
+  background: var(--oj-accent-weak, #eaf1fd);
+  border-color: var(--oj-accent-weak, #dbe7fb);
+}
+
+/* 难度色板（与 problemdiffarray 的 Semantic 颜色名对应） */
+.pf-c-red { --pf-c: #e05252; }
+.pf-c-orange { --pf-c: #f2711c; }
+.pf-c-yellow { --pf-c: #c08a08; }
+.pf-c-green { --pf-c: #21ba45; }
+.pf-c-teal { --pf-c: #00b5ad; }
+.pf-c-blue { --pf-c: #2185d0; }
+.pf-c-purple { --pf-c: #a333c8; }
+.pf-c-black { --pf-c: #1b1c1d; }
+
+
+
+/* 题目标签默认不显示，「显示标签」按钮切换 html.oj-show-tags */
+.show_tag_controled { display: none; }
+html.oj-show-tags .show_tag_controled { display: inline-block; }
+
+/* ---------- 结果表格小修 ---------- */
+.pf-table td.pf-td-title { max-width: 0; }  /* 长标题在 table-layout:fixed 下正常换行 */
+/* 难度徽章不许换行：Semantic .label 默认 white-space:normal，窄列会竖排 */
+.pf-table td.pf-c-diff .ui.label { white-space: nowrap !important; }
+.pf-table thead th { color: var(--oj-text-weak, #6b7383) !important; }
+.pf-table tbody tr { transition: background .12s ease; }
+.pf-table tbody tr:hover { background: var(--oj-hover-bg, #f3f6fc) !important; }
+.pf-badge {
+  display: inline-block; padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 12px; line-height: 1.5;
+  color: #fff; white-space: nowrap;
+}
+.pf-badge.is-none { background: var(--oj-hover-bg, #f3f6fc); color: var(--oj-text-mute, #98a1b1); }
+
+/* ---------- 暗色覆盖 ----------
+   dark.css 有 div.results{background:#454545!important}，用更高优先级拉回本站面板色 */
+html.oj-dark .pf-search .ui.search > .results {
+  background-color: #2b2f33 !important;
+  border-color: rgba(255, 255, 255, .12) !important;
+}
+html.oj-dark .pf-search .ui.search > .results .result,
+html.oj-dark .pf-search .ui.search > .results .result .title,
+html.oj-dark .pf-search .ui.search > .results .result .name { color: #d9dfe7 !important; }
+html.oj-dark .pf-search .ui.search > .results .result.active,
+html.oj-dark .pf-search .ui.search > .results .result:hover { background-color: #3d434a !important; color: #fff !important; }
+html.oj-dark .pf-tools .ui.dropdown .menu { background: #2b2f33; border-color: rgba(255, 255, 255, .12); }
+html.oj-dark .pf-tools .ui.dropdown .menu > .item { color: #d9dfe7 !important; }
+html.oj-dark .pf-tools .ui.dropdown .menu > .item:hover { background: #3d434a !important; color: #fff !important; }
+
+/* ---------- 移动端 ---------- */
+@media only screen and (max-width: 767px) {
+  .pf-panel { padding: 12px; border-radius: var(--oj-radius-sm, 7px); margin-bottom: 12px; }
+  .pf-bar { gap: 10px; }
+  .pf-search { flex: 1 1 100%; max-width: none; flex-wrap: wrap; gap: 8px; }
+  .pf-search .ui.search { flex: 1 1 100%; }
+  .pf-search .pf-check { height: auto; padding: 0 2px; font-size: 12.5px; }
+  .pf-tools { width: 100%; margin-left: 0; }
+  .pf-row { gap: 8px; margin-top: 10px; padding-top: 10px; }
+  /* 难度 chips 横向滚动，不折成多行把列表挤下去 */
+  .pf-chips {
+    flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none; padding-bottom: 3px;
+  }
+  .pf-chips::-webkit-scrollbar { display: none; }
+  .pf-label { display: none; }
+  /* 表头的标签开关：手机上只留图标，给「题目名称」腾地方 */
+  .pf-table thead .pf-tagswitch { padding: 0 5px; }
+  .pf-table thead .pf-tagswitch .pf-tagswitch-text { display: none; }
+
+  /* 手机端表格：只留 状态 / 编号 / 题目 / 难度 */
+  .pf-table { table-layout: fixed; }
+  .pf-table .pf-c-ac,
+  .pf-table .pf-c-sub,
+  .pf-table .pf-c-rate { display: none; }
+  /* Semantic .ui.table th.one.wide 是 6.25% 百分比宽度，优先级更高，必须 !important */
+  .pf-table thead th.pf-c-state, .pf-table tbody td.pf-c-state { width: 38px !important; }
+  .pf-table thead th.pf-c-id, .pf-table tbody td.pf-c-id { width: 60px !important; }
+  .pf-table thead th.pf-c-diff, .pf-table tbody td.pf-c-diff { width: 86px !important; }
+  .pf-table th, .pf-table td { padding-left: 6px; padding-right: 6px; }
+  .pf-table thead th { font-size: 12.5px; color: var(--oj-text-mute, #98a1b1) !important; }
+  .pf-table th.pf-c-title, .pf-table td.pf-c-title { padding-left: 12px !important; }
+  .pf-table td.pf-td-title a { font-size: 13px; line-height: 1.45; }
+  .pf-table tbody tr { height: auto !important; }
+
+  /* 管理入口（添加标签 / 寻找空题号）在手机上收起 */
+  .pf-tools .pf-aux { display: none; }
+}
+/* ===========================================================
+ * 题库搜索区：洛谷式布局（2026-11-27）
+ * - 搜索行：搜索框 + 搜索题面 + 随机跳题，右侧管理入口
+ * - 分行筛选：难度 / 算法 / 状态，左侧灰色小标题 + 右侧 chips
+ * - 算法行默认两行高，可展开全部 / 收起，展开后带标签搜索
+ * - 底部一行：共 N 道题目 + 已选条件
+ * =========================================================== */
+
+/* ---------- 搜索行 ---------- */
+.pf-search { max-width: 560px; }
+.pf-random {
+  flex: 0 0 auto;
+  height: 36px; padding: 0 14px;
+  border-color: var(--oj-accent-weak, #dbe7fb);
+  background: var(--oj-accent-weak, #eaf1fd);
+  color: var(--oj-accent, #3a6fd8);
+  font-weight: 600;
+}
+.pf-random:hover { background: var(--oj-accent, #3a6fd8); border-color: var(--oj-accent, #3a6fd8); color: #fff; }
+.pf-random i.icon { font-size: 13px; }
+.pf-bar { row-gap: 10px; }
+
+/* 搜索框清除按钮 */
+.pf-search .ui.search > .ui.input > input { padding-right: 26px; }
+.pf-clear {
+  position: absolute; top: 50%; right: 8px; transform: translateY(-50%);
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; border-radius: 50%;
+  color: var(--oj-text-mute, #98a1b1);
+  font-size: 14px; line-height: 1; text-decoration: none !important; z-index: 2;
+}
+.pf-clear:hover { color: var(--oj-text-weak, #6b7383); background: var(--oj-hover-bg, #f3f6fc); }
+.pf-clear i.icon { margin: 0 !important; }
+
+/* ---------- 分行筛选的公共骨架 ---------- */
+.pf-row { align-items: flex-start; }
+.pf-label {
+  min-width: 40px; padding-top: 7px;
+  font-size: 13px; font-weight: 400; letter-spacing: 0;
+  color: var(--oj-text-mute, #98a1b1);
+}
+
+/* ---------- 难度 / 状态 chips：洛谷用圆角矩形，不是胶囊 ---------- */
+.pf-chip {
+  height: 28px; padding: 0 11px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.pf-chip.is-on { box-shadow: none; font-weight: 500; }
+.pf-chip.pf-all.is-on { background: var(--oj-text, #303845); }
+
+/* 状态：未做 / 尝试过 / 已通过 */
+.pf-chip.pf-st-none { --pf-c: #9aa3b2; }
+.pf-chip.pf-st-tried { --pf-c: #f2711c; }
+.pf-chip.pf-st-ac { --pf-c: #21ba45; }
+.pf-chip.pf-st-none .pf-dot,
+.pf-chip.pf-st-tried .pf-dot,
+.pf-chip.pf-st-ac .pf-dot { background: var(--pf-c); }
+.pf-chip.pf-st-ac.is-on { background: #21ba45; }
+.pf-chip.pf-st-tried.is-on { background: #f2711c; }
+.pf-chip.pf-st-none.is-on { background: #9aa3b2; }
+
+/* ---------- 算法（标签）行：对齐 LibreOJ /p 的标签逻辑 ----------
+   1) 标签默认不铺开，点「选择标签」才展开面板（再点收起，Esc 也行）
+   2) 面板里点标签＝加入筛选，不做 toggle；已加入的置灰不可再点
+   3) 已选标签统一显示在行内，点 × 才移除；面板里不显示「已选高亮」
+   ------------------------------------------------------------------ */
+.pf-row--tags .pf-rowbody { flex: 1 1 auto; min-width: 0; }
+
+.pf-tagbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pf-selchips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; flex: 1 1 auto; min-width: 0; }
+.pf-selhint { color: var(--oj-text-mute, #98a1b1); font-size: 12.5px; padding: 4px 2px; }
+.pf-selchip {
+  display: inline-flex; align-items: center; gap: 4px;
+  height: 26px; padding: 0 7px 0 10px;
+  border: 1px solid var(--oj-accent-weak, #dbe7fb);
+  border-radius: 13px;
+  background: var(--oj-accent-weak, #eaf1fd);
+  color: var(--oj-accent, #3a6fd8);
+  font-size: 12.5px; white-space: nowrap;
+  text-decoration: none !important;
+  transition: color .14s ease, border-color .14s ease, background .14s ease;
+}
+.pf-selchip:hover { color: #db2828; border-color: #f3c1c1; background: #fdf0f0; }
+.pf-selchip i.icon { margin: 0 !important; font-size: 10px !important; opacity: .7; }
+
+/* 开合按钮 */
+.pf-tagopen { flex: 0 0 auto; order: -1; }
+.pf-tagopen .pf-count {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 16px; height: 16px; padding: 0 4px; margin-left: 2px;
+  border-radius: 8px; background: var(--oj-accent, #3a6fd8); color: #fff; font-size: 11px;
+}
+.pf-tagopen .pf-caret { margin-left: 1px !important; font-size: 11px !important; transition: transform .16s ease; }
+.pf-tagopen[aria-expanded="true"] {
+  background: var(--oj-accent-weak, #eaf1fd);
+  border-color: var(--oj-accent, #3a6fd8);
+  color: var(--oj-accent, #3a6fd8);
+}
+.pf-tagopen[aria-expanded="true"] .pf-caret { transform: rotate(180deg); }
+
+/* 面板：和洛谷一样是固定高度的滚动区，不把页面撑长 */
+.pf-tagpanel {
+  margin-top: 10px; padding: 10px 12px 12px;
+  border: 1px solid var(--oj-border, #e5e8ee);
+  border-radius: var(--oj-radius-sm, 7px);
+  background: var(--oj-panel, #fff);
+}
+.pf-tagpanel.is-closed { display: none; }
+
+.pf-tagsearch { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.pf-tagsearch .ui.input { width: 260px; max-width: 100%; }
+.pf-tagsearch .ui.input > input {
+  width: 100%; height: 32px; padding-left: 2.3em !important;
+  border: 1px solid var(--oj-border, #e5e8ee); border-radius: 6px;
+  background: var(--oj-panel, #fff); color: var(--oj-text, #303845);
+  font-size: 13px;
+}
+.pf-tagsearch .ui.input > input:focus { border-color: var(--oj-accent, #3a6fd8); }
+.pf-tagsearch .ui.input > .icon { opacity: .5; }
+.pf-taghint { color: var(--oj-text-mute, #98a1b1); font-size: 12px; }
+
+.pf-taggroups { max-height: 300px; overflow-y: auto; overflow: overlay; padding-right: 4px; }
+.pf-taggroup { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 3px 0; }
+.pf-taggroup + .pf-taggroup { border-top: 1px dashed var(--oj-border, #eef1f6); }
+.pf-taggroup:empty { display: none; }
+.pf-taggroups .pf-tglabel {
+  margin: 0 !important;
+  font-size: 12px !important;
+  white-space: nowrap !important;
+  cursor: pointer;
+  text-decoration: none !important;
+  transition: box-shadow .12s ease, transform .08s ease, opacity .12s ease;
+}
+.pf-taggroups .pf-tglabel:hover { box-shadow: 0 1px 4px rgba(0, 0, 0, .18); transform: translateY(-1px); }
+.pf-taggroups .pf-tglabel.is-picked {
+  opacity: .38; cursor: default;
+  box-shadow: none !important; transform: none !important;
+}
+.pf-taggroups .pf-tglabel.is-hidden { display: none; }
+.pf-tagempty { color: var(--oj-text-mute, #98a1b1); font-size: 12.5px; padding: 10px 2px; }
+
+/* ---------- 底部统计 + 已选条件 ---------- */
+.pf-foot {
+  display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+  margin-top: 12px; padding-top: 10px;
+  border-top: 1px solid var(--oj-border, #e5e8ee);
+  font-size: 12.5px; color: var(--oj-text-mute, #98a1b1);
+}
+.pf-foot .pf-total { margin-right: 2px; }
+.pf-foot .pf-total b {
+  color: var(--oj-text, #303845); font-size: 14px; font-weight: 600;
+  font-variant-numeric: tabular-nums; margin: 0 2px;
+}
+.pf-foot .pf-sel-item {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 9px; border-radius: 6px;
+  border: 1px solid var(--oj-border, #e5e8ee);
+  background: var(--oj-hover-bg, #f3f6fc);
+  color: var(--oj-text-weak, #6b7383);
+  font-size: 12.5px; text-decoration: none !important;
+  transition: color .14s ease, border-color .14s ease;
+}
+.pf-foot .pf-sel-item:hover { color: #db2828; border-color: #db2828; }
+.pf-foot .pf-sel-clear { margin-left: auto; color: var(--oj-text-weak, #6b7383); }
+.pf-foot .pf-sel-clear:hover { color: #db2828; }
+
+/* ---------- 暗色 ---------- */
+html.oj-dark .pf-tagsearch .ui.input > input { background: #33383d; border-color: rgba(255, 255, 255, .14); }
+html.oj-dark .pf-tagpanel { background: #2b2f33; border-color: rgba(255, 255, 255, .12); }
+html.oj-dark .pf-taggroup + .pf-taggroup { border-top-color: rgba(255, 255, 255, .1); }
+html.oj-dark .pf-selchip { background: rgba(58, 111, 216, .2); border-color: rgba(58, 111, 216, .45); color: #9dbcf7; }
+html.oj-dark .pf-selchip:hover { background: rgba(219, 40, 40, .18); border-color: rgba(219, 40, 40, .5); color: #f19a9a; }
+html.oj-dark .pf-selhint, html.oj-dark .pf-taghint { color: #8b95a3; }
+html.oj-dark .pf-foot .pf-sel-item { background: #33383d; }
+
+/* ---------- 移动端 ---------- */
+@media only screen and (max-width: 767px) {
+  .pf-search { max-width: none; }
+  .pf-random { height: 34px; padding: 0 12px; font-size: 12.5px; }
+  .pf-label { display: none; }
+  /* 标签面板在手机上占屏幕下半部分，高度别超过 46vh */
+  .pf-taggroups { max-height: 46vh; }
+  .pf-tagsearch .ui.input { width: 100%; }
+  .pf-taghint { display: none; }
+  .pf-tagbar { gap: 8px; }
+  .pf-foot { margin-top: 10px; }
+  .pf-foot .pf-sel-clear { margin-left: 0; }
+}
+/* ===========================================================
+ * 题库搜索区微调（2026-11-27 二轮）
+ * 1) 「全部」选中态统一成主色（难度 / 状态一致）
+ * 2) 手机端：保留筛选行的灰色小标题
+ * 3) 手机端：搜索框与「搜索题面」同一行，随机跳题与「添加题目」同一行
+ * =========================================================== */
+
+.pf-chip.pf-all.is-on {
+  background: var(--oj-accent, #3a6fd8);
+  color: #fff;
+}
+
+@media only screen and (max-width: 767px) {
+  .pf-label {
+    display: inline-block;
+    flex: 0 0 auto;
+    min-width: 38px;
+    padding-top: 7px;
+    font-size: 12.5px;
+  }
+  /* 搜索框 + 搜索题面 一行 */
+  .pf-search { flex-wrap: nowrap; gap: 8px; }
+  .pf-search .ui.search { flex: 1 1 auto; min-width: 0; }
+  .pf-search .pf-check { flex: 0 0 auto; }
+  /* 随机跳题 + 管理按钮 一行 */
+  .pf-tools { width: auto; flex: 1 1 auto; margin-left: 0; }
+  .pf-random { flex: 0 0 auto; }
+}

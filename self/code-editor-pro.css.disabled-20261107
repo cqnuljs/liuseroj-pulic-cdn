@@ -1,0 +1,1173 @@
+/* ==========================================================================
+   SYZOJ 在线代码编辑器 · 专业版界面
+   作用范围：题目页普通编辑器 + 动态生成的全屏编辑器
+   设计：卡片化工具栏、横向语言标签、状态栏、分栏运行结果、明暗双主题、
+        手机适配。全部为增量样式，不改动原有 DOM 结构与业务逻辑。
+   ========================================================================== */
+
+:root {
+  --ce-bg: #ffffff;
+  --ce-surface: #f7f9fb;
+  --ce-surface-2: #eef2f6;
+  --ce-border: #dfe5ec;
+  --ce-border-strong: #cbd5e1;
+  --ce-text: #22303f;
+  --ce-text-weak: #64748b;
+  --ce-text-mute: #94a3b8;
+  --ce-primary: #2185d0;
+  --ce-primary-dark: #1673b7;
+  --ce-run: #f2711c;
+  --ce-run-dark: #d95f0e;
+  --ce-ok: #21a366;
+  --ce-err: #db2828;
+  --ce-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 6px 18px rgba(16, 24, 40, .06);
+  --ce-mono: 'Fira Mono', 'JetBrains Mono', 'Cascadia Code', Menlo, Consolas,
+             'Source Han Sans SC', 'Microsoft Yahei', monospace;
+}
+
+html.oj-dark, body.dark-mode {
+  --ce-bg: #21262b;
+  --ce-surface: #282e34;
+  --ce-surface-2: #313940;
+  --ce-border: #3d464e;
+  --ce-border-strong: #4d5760;
+  --ce-text: #e3e9ef;
+  --ce-text-weak: #aab6c2;
+  --ce-text-mute: #7e8b98;
+  --ce-primary: #4aa8ee;
+  --ce-primary-dark: #3b97dc;
+  --ce-run: #f59b4a;
+  --ce-run-dark: #e08636;
+  --ce-ok: #4fc28c;
+  --ce-err: #ff6b6b;
+  --ce-shadow: 0 2px 6px rgba(0, 0, 0, .25), 0 10px 26px rgba(0, 0, 0, .22);
+}
+
+/* 全屏容器自身带 .dark-mode，但不一定挂在 html 上，单独再兜一层 */
+#fullscreen-wrapper.dark-mode {
+  --ce-bg: #1b1f23;
+  --ce-surface: #242a30;
+  --ce-surface-2: #2d343b;
+  --ce-border: #3a434b;
+  --ce-border-strong: #4a545d;
+  --ce-text: #e3e9ef;
+  --ce-text-weak: #aab6c2;
+  --ce-text-mute: #7e8b98;
+  --ce-primary: #4aa8ee;
+  --ce-primary-dark: #3b97dc;
+  --ce-run: #f59b4a;
+  --ce-run-dark: #e08636;
+  --ce-ok: #4fc28c;
+  --ce-err: #ff6b6b;
+  --ce-shadow: 0 2px 6px rgba(0, 0, 0, .3), 0 10px 26px rgba(0, 0, 0, .28);
+}
+
+/* --------------------------------------------------------------------------
+   1. 普通编辑器区
+   -------------------------------------------------------------------------- */
+
+/* 顶部工具条：由旧的 "粘贴代码时选择对应的语言" block header 升级 */
+#submit_code {
+  position: relative;
+}
+
+#hide-buttons > .column > h4.ui.top.attached.block.header,
+h4.ui.top.attached.block.header.ce-toolbar {
+  background: var(--ce-surface) !important;
+  border: 1px solid var(--ce-border) !important;
+  border-radius: 10px 10px 0 0 !important;
+  padding: 10px 14px !important;
+  min-height: 52px;
+  box-shadow: none !important;
+  font-weight: 600 !important;
+  color: var(--ce-text) !important;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+h4.ce-toolbar .ce-toolbar-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  letter-spacing: .2px;
+}
+
+h4.ce-toolbar .ce-toolbar-title::before {
+  content: "\f121";             /* fa-code */
+  font-family: Icons;
+  font-weight: 400;
+  color: var(--ce-primary);
+  font-size: 15px;
+}
+
+h4.ce-toolbar .ce-toolbar-sub {
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--ce-text-mute);
+  margin-left: 8px;
+}
+
+h4.ce-toolbar .ce-toolbar-actions {
+  display: flex !important;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+h4.ce-toolbar .ui.selection.dropdown {
+  min-width: 138px !important;
+  font-size: 12.5px;
+  border-color: var(--ce-border-strong) !important;
+  background: var(--ce-bg) !important;
+  color: var(--ce-text) !important;
+  border-radius: 7px !important;
+}
+
+h4.ce-toolbar .ui.selection.dropdown .menu {
+  background: var(--ce-bg) !important;
+  border-color: var(--ce-border) !important;
+}
+h4.ce-toolbar .ui.selection.dropdown .menu > .item {
+  color: var(--ce-text) !important;
+  border-color: var(--ce-border) !important;
+}
+
+.ce-icon-btn.ui.button,
+.ce-icon-btn.ui.icon.button {
+  background: var(--ce-bg) !important;
+  color: var(--ce-text-weak) !important;
+  border: 1px solid var(--ce-border-strong) !important;
+  box-shadow: none !important;
+  border-radius: 7px !important;
+  padding: 8px 9px !important;
+  margin: 0 !important;
+  font-size: 12.5px !important;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  transition: all .15s ease;
+}
+.ce-icon-btn.ui.button:hover {
+  color: var(--ce-primary) !important;
+  border-color: var(--ce-primary) !important;
+  background: var(--ce-surface-2) !important;
+  transform: translateY(-1px);
+}
+.ce-icon-btn.ui.button i.icon { margin: 0 !important; opacity: .9; }
+
+/* 语言菜单：竖排 3/13 分栏 → 顶部横向标签条，编辑器独占整宽 */
+#editor-container.ce-layout {
+  display: flex !important;
+  flex-direction: column;
+  gap: 0;
+  margin: 0 !important;
+  background: var(--ce-bg);
+  border-left: 1px solid var(--ce-border);
+  border-right: 1px solid var(--ce-border);
+}
+
+#editor-container.ce-layout > .three.wide.column {
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 10px 12px 8px !important;
+  background: var(--ce-surface);
+  border-bottom: 1px solid var(--ce-border);
+}
+
+#editor-container.ce-layout #languages-menu.ui.menu {
+  height: auto !important;
+  max-height: 108px !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  align-content: flex-start;
+}
+
+#editor-container.ce-layout #languages-menu.ui.menu > .item {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  margin: 0 !important;
+  padding: 6px 11px !important;
+  border: 1px solid var(--ce-border-strong) !important;
+  border-radius: 20px !important;
+  background: var(--ce-bg) !important;
+  color: var(--ce-text-weak) !important;
+  font-size: 12px !important;
+  font-weight: 500;
+  line-height: 1.2;
+  box-shadow: none !important;
+  transition: all .15s ease;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+}
+#editor-container.ce-layout #languages-menu.ui.menu > .item::before,
+#editor-container.ce-layout #languages-menu.ui.menu > .item::after { display: none !important; }
+#editor-container.ce-layout #languages-menu.ui.menu > .item:hover {
+  border-color: var(--ce-primary) !important;
+  color: var(--ce-primary) !important;
+  transform: translateY(-1px);
+}
+#editor-container.ce-layout #languages-menu.ui.menu > .item.active {
+  background: var(--ce-primary) !important;
+  border-color: var(--ce-primary) !important;
+  color: #fff !important;
+  box-shadow: 0 2px 8px rgba(33, 133, 208, .28) !important;
+}
+#editor-container.ce-layout #languages-menu.ui.menu > .item > .ui.right.floated {
+  display: none !important;   /* 版本号过长，改由 hover title 展示 */
+}
+
+#editor-container.ce-layout > .thirteen.wide.stretched.column {
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 12px !important;
+  position: relative !important;
+  height: 430px;
+}
+
+#editor-container.ce-layout #editor.editor {
+  position: absolute !important;
+  top: 12px !important;
+  left: 12px !important;
+  width: calc(100% - 24px) !important;
+  height: calc(100% - 24px) !important;
+  border: 1px solid var(--ce-border) !important;
+  border-radius: 8px !important;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .02);
+}
+
+#editor-container.ce-layout > .ui.form {
+  width: 100% !important;
+  padding: 9px 12px !important;
+  margin: 0 !important;
+  border-top: 1px solid var(--ce-border);
+  background: var(--ce-surface);
+}
+#editor-container.ce-layout > .ui.form .inline.fields { margin: 0 !important; }
+#editor-container.ce-layout > .ui.form .field { margin: 0 !important; }
+#editor-container.ce-layout > .ui.form label {
+  color: var(--ce-text-mute) !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  margin-right: 8px !important;
+}
+#editor-container.ce-layout > .ui.form input[type=file] {
+  color: var(--ce-text-weak);
+  font-size: 12px;
+}
+
+/* 提交 / 测试按钮区 */
+#submit_code > .ui.right.aligned.segment,
+#submit_code > .ui.center.aligned.segment {
+  background: var(--ce-surface) !important;
+  border: 1px solid var(--ce-border) !important;
+  border-top: 0 !important;
+  border-radius: 0 0 10px 10px !important;
+  box-shadow: var(--ce-shadow) !important;
+  padding: 12px 14px !important;
+  margin: 0 !important;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+#submit_code > .ui.center.aligned.segment { justify-content: center; }
+
+.ce-btn.ui.button {
+  border-radius: 8px !important;
+  font-weight: 600 !important;
+  font-size: 13.5px !important;
+  padding: 10px 17px !important;
+  box-shadow: none !important;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 7px;
+  transition: all .15s ease;
+  margin: 0 !important;
+}
+.ce-btn.ui.button:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0, 0, 0, .12) !important; }
+.ce-btn.ui.orange.button {
+  background: linear-gradient(135deg, #f8913c, var(--ce-run)) !important;
+  color: #fff !important;
+}
+.ce-btn.ui.orange.button:hover { background: linear-gradient(135deg, #f99a4c, var(--ce-run-dark)) !important; }
+.ce-btn.ui.green.button {
+  background: linear-gradient(135deg, #2eb872, #21a366) !important;
+  color: #fff !important;
+}
+.ce-btn.ui.green.button:hover { background: linear-gradient(135deg, #37c47e, #1b945a) !important; }
+.ce-btn.ui.button i.icon { margin: 0 !important; }
+
+.ce-kbd {
+  display: inline-block;
+  font-family: var(--ce-mono);
+  font-size: 10.5px;
+  line-height: 1;
+  padding: 4px 6px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, .38);
+  background: rgba(0, 0, 0, .12);
+  opacity: .9;
+  font-weight: 500;
+  letter-spacing: .2px;
+}
+
+/* --------------------------------------------------------------------------
+   2. 运行结果区（普通 + 全屏克隆共用）
+   -------------------------------------------------------------------------- */
+
+#run_code.ce-run,
+#fullscreen-run-code.ce-run {
+  margin-top: 12px !important;
+}
+
+#run_code.ce-run > .column > h4.ui.top.attached.block.header,
+#fullscreen-run-code.ce-run > .column > h4.ui.top.attached.block.header {
+  background: var(--ce-surface) !important;
+  border: 1px solid var(--ce-border) !important;
+  border-radius: 10px 10px 0 0 !important;
+  color: var(--ce-text) !important;
+  font-weight: 600 !important;
+  font-size: 13px !important;
+  padding: 9px 13px !important;
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  box-shadow: none !important;
+}
+
+.ce-run-title { display: inline-flex; align-items: center; gap: 6px; }
+.ce-run-title i.icon { color: var(--ce-primary); margin: 0 !important; }
+
+.ce-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 20px;
+  background: var(--ce-surface-2);
+  color: var(--ce-text-weak);
+  border: 1px solid var(--ce-border);
+  white-space: nowrap;
+  max-width: 340px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ce-status::before {
+  content: "";
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--ce-text-mute);
+  flex: 0 0 auto;
+}
+.ce-status.s-running { color: var(--ce-run); border-color: var(--ce-run); background: rgba(242, 113, 28, .09); }
+.ce-status.s-running::before { background: var(--ce-run); animation: ce-pulse 1s infinite; }
+.ce-status.s-ok { color: var(--ce-ok); border-color: var(--ce-ok); background: rgba(33, 163, 102, .09); }
+.ce-status.s-ok::before { background: var(--ce-ok); }
+.ce-status.s-err { color: var(--ce-err); border-color: var(--ce-err); background: rgba(219, 40, 40, .09); }
+.ce-status.s-err::before { background: var(--ce-err); }
+@keyframes ce-pulse { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
+
+.ce-run-meta {
+  font-size: 11.5px;
+  color: var(--ce-text-mute);
+  font-weight: 400;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.ce-run .close.icon {
+  cursor: pointer;
+  opacity: .55;
+  margin-left: 4px !important;
+  transition: opacity .15s;
+}
+.ce-run .close.icon:hover { opacity: 1; color: var(--ce-err); }
+
+#run_code.ce-run .ui.bottom.attached.segment,
+#fullscreen-run-code.ce-run .ui.bottom.attached.segment {
+  background: var(--ce-bg) !important;
+  border: 1px solid var(--ce-border) !important;
+  border-top: 0 !important;
+  border-radius: 0 0 10px 10px !important;
+  box-shadow: var(--ce-shadow) !important;
+  padding: 14px !important;
+  margin: 0 !important;
+  display: grid !important;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 14px;
+  color: var(--ce-text);
+}
+
+.ce-run .ui.bottom.attached.segment > h5 {
+  margin: 0 !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: var(--ce-text-weak) !important;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ce-run .ui.bottom.attached.segment > .ui.form { margin: 0 !important; }
+.ce-run .ui.bottom.attached.segment > .ui.form .field { margin: 0 !important; }
+/* 左列=输入，右列=输出（DOM 顺序是 h5,form,h5,form,br,p） */
+.ce-run .ui.bottom.attached.segment > :nth-child(1) { grid-column: 1; grid-row: 1; }
+.ce-run .ui.bottom.attached.segment > :nth-child(2) { grid-column: 1; grid-row: 2; }
+.ce-run .ui.bottom.attached.segment > :nth-child(3) { grid-column: 2; grid-row: 1; }
+.ce-run .ui.bottom.attached.segment > :nth-child(4) { grid-column: 2; grid-row: 2; }
+.ce-run .ui.bottom.attached.segment > br { display: none; }
+.ce-run .ui.bottom.attached.segment > p {
+  grid-column: 1 / -1;
+  grid-row: auto;
+  margin: 0 !important;
+  font-size: 11.5px;
+  color: var(--ce-text-mute);
+}
+
+.ce-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 5px;
+  border: 1px solid var(--ce-border-strong);
+  background: var(--ce-surface);
+  color: var(--ce-text-weak);
+  cursor: pointer;
+  transition: all .15s;
+  line-height: 1.6;
+}
+.ce-mini-btn:hover { color: var(--ce-primary); border-color: var(--ce-primary); background: var(--ce-surface-2); }
+.ce-mini-btn i.icon { margin: 0 !important; }
+
+.ce-run textarea.run_code_stdin,
+.ce-run textarea.run_code_stdout {
+  width: 100% !important;
+  min-height: 74px !important;
+  max-height: 190px;
+  resize: vertical !important;
+  border: 1px solid var(--ce-border) !important;
+  border-radius: 7px !important;
+  background: var(--ce-surface) !important;
+  color: var(--ce-text) !important;
+  font-family: var(--ce-mono) !important;
+  font-size: 12.5px !important;
+  line-height: 1.55 !important;
+  padding: 9px 11px !important;
+  overflow: auto !important;
+  margin: 0 !important;
+  white-space: pre;
+}
+.ce-run textarea.run_code_stdin:focus {
+  outline: none !important;
+  border-color: var(--ce-primary) !important;
+  box-shadow: 0 0 0 3px rgba(33, 133, 208, .12) !important;
+}
+.ce-run textarea.run_code_stdout { background: var(--ce-surface-2) !important; }
+.ce-run textarea::placeholder { color: var(--ce-text-mute) !important; }
+
+/* 编译 / 运行错误信息块（JS 注入） */
+.ce-run-info {
+  grid-column: 1 / -1;
+  display: none;
+  border: 1px solid var(--ce-err);
+  border-radius: 7px;
+  background: rgba(219, 40, 40, .06);
+  padding: 9px 11px;
+  color: var(--ce-err);
+  font-family: var(--ce-mono);
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 210px;
+  overflow: auto;
+}
+.ce-run-info.show { display: block; }
+html.oj-dark .ce-run-info, body.dark-mode .ce-run-info,
+#fullscreen-wrapper.dark-mode .ce-run-info { background: rgba(255, 107, 107, .09); }
+
+/* --------------------------------------------------------------------------
+   3. 状态栏（普通 + 全屏各一条）
+   -------------------------------------------------------------------------- */
+
+.ce-statusbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 6px 11px;
+  font-size: 11.5px;
+  color: var(--ce-text-mute);
+  background: var(--ce-surface);
+  border: 1px solid var(--ce-border);
+  border-top: 0;
+  border-radius: 0 0 8px 8px;
+  font-family: var(--ce-mono);
+  min-height: 29px;
+}
+.ce-statusbar .ce-sb-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.ce-statusbar .ce-sb-item i.icon { margin: 0 !important; opacity: .75; }
+.ce-statusbar .ce-sb-item b { font-weight: 600; color: var(--ce-text-weak); }
+.ce-statusbar .ce-sb-spacer { flex: 1; }
+.ce-statusbar .ce-sb-lang { color: var(--ce-primary); font-weight: 600; }
+.ce-statusbar .ce-sb-hint { color: var(--ce-text-mute); }
+.ce-statusbar .ce-sb-hint .ce-kbd {
+  border-color: var(--ce-border-strong);
+  background: var(--ce-surface-2);
+  color: var(--ce-text-weak);
+}
+.ce-statusbar .ce-sb-offline { color: var(--ce-run); }
+
+/* --------------------------------------------------------------------------
+   4. 全屏编辑器
+   -------------------------------------------------------------------------- */
+
+#fullscreen-wrapper.ce-full {
+  background-color: var(--ce-bg) !important;
+  top: calc(var(--oj-topbar-h, 50px) + 10px) !important;
+  bottom: 10px;
+  right: 10px !important;
+  height: auto !important;
+  border: 1px solid var(--ce-border) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 8px 36px rgba(0, 0, 0, .16) !important;
+  overflow: hidden;
+}
+
+#fullscreen-wrapper.ce-full #fullscreen-problem {
+  background: var(--ce-bg) !important;
+  border-right: 1px solid var(--ce-border) !important;
+  padding: 18px 20px !important;
+  color: var(--ce-text) !important;
+}
+#fullscreen-wrapper.ce-full #fullscreen-code {
+  padding: 12px !important;
+  background: var(--ce-bg) !important;
+}
+
+/* 分隔条：加宽可点区域 + 视觉抓手 */
+#fullscreen-wrapper.ce-full > .resizer {
+  width: 9px !important;
+  background: var(--ce-surface) !important;
+  border-left: 1px solid var(--ce-border);
+  border-right: 1px solid var(--ce-border);
+  transition: background .15s;
+}
+#fullscreen-wrapper.ce-full > .resizer::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 3px;
+  height: 34px;
+  border-radius: 3px;
+  background: var(--ce-border-strong);
+}
+#fullscreen-wrapper.ce-full > .resizer:hover { background: var(--ce-accent-weak, rgba(33, 133, 208, .12)) !important; }
+#fullscreen-wrapper.ce-full > .resizer:hover::after { background: var(--ce-primary); }
+
+/* 全屏工具栏 */
+#fullscreen-wrapper.ce-full .toolbar {
+  background: var(--ce-surface) !important;
+  border: 1px solid var(--ce-border) !important;
+  border-radius: 9px !important;
+  padding: 8px 10px !important;
+  margin-bottom: 9px !important;
+  gap: 8px !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+}
+#fullscreen-wrapper.ce-full .toolbar > .ui.selection.dropdown {
+  min-width: 152px !important;
+  font-size: 12.5px !important;
+  background: var(--ce-bg) !important;
+  color: var(--ce-text) !important;
+  border: 1px solid var(--ce-border-strong) !important;
+  border-radius: 7px !important;
+  padding: 8px 10px !important;
+  margin-left: 0 !important;
+  box-shadow: none !important;
+}
+#fullscreen-wrapper.ce-full .toolbar > .ui.selection.dropdown > .text { color: var(--ce-text) !important; }
+#fullscreen-wrapper.ce-full .toolbar > .ui.selection.dropdown .menu {
+  background: var(--ce-bg) !important;
+  border-color: var(--ce-border) !important;
+  z-index: 1002 !important;
+}
+#fullscreen-wrapper.ce-full .toolbar > .ui.selection.dropdown .menu > .item {
+  color: var(--ce-text) !important;
+  border-color: var(--ce-border) !important;
+  font-size: 12.5px !important;
+}
+#fullscreen-wrapper.ce-full .toolbar > .ui.selection.dropdown .menu > .item:hover {
+  background: var(--ce-surface-2) !important;
+}
+
+/* 工具栏分组标签 */
+.ce-tb-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ce-tb-group.ce-tb-right { margin-left: auto; }
+.ce-tb-sep {
+  width: 1px;
+  height: 22px;
+  background: var(--ce-border-strong);
+  margin: 0 3px;
+  flex: 0 0 auto;
+}
+.ce-tb-label {
+  font-size: 11px;
+  color: var(--ce-text-mute);
+  white-space: nowrap;
+  margin-right: 1px;
+}
+
+/* 工具栏按钮：图标 + 文字 */
+#fullscreen-wrapper.ce-full .toolbar button.ui.button {
+  border-radius: 7px !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  padding: 8px 11px !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  transition: all .15s ease;
+  white-space: nowrap;
+}
+#fullscreen-wrapper.ce-full .toolbar button.ui.button:hover { transform: translateY(-1px); }
+#fullscreen-wrapper.ce-full .toolbar button.ui.button i.icon { margin: 0 !important; }
+#fullscreen-wrapper.ce-full .toolbar button.ui.icon.button:not(.ce-run-btn):not(.ce-submit-btn):not(.ce-exit-btn) {
+  background: var(--ce-bg) !important;
+  color: var(--ce-text-weak) !important;
+  border: 1px solid var(--ce-border-strong) !important;
+}
+#fullscreen-wrapper.ce-full .toolbar button.ui.icon.button:not(.ce-run-btn):not(.ce-submit-btn):not(.ce-exit-btn):hover {
+  color: var(--ce-primary) !important;
+  border-color: var(--ce-primary) !important;
+}
+#fullscreen-wrapper.ce-full .toolbar button.ce-run-btn {
+  background: linear-gradient(135deg, #f8913c, var(--ce-run)) !important;
+  color: #fff !important;
+  border: 0 !important;
+}
+#fullscreen-wrapper.ce-full .toolbar button.ce-submit-btn {
+  background: linear-gradient(135deg, #2eb872, #21a366) !important;
+  color: #fff !important;
+  border: 0 !important;
+}
+#fullscreen-wrapper.ce-full .toolbar button.ce-exit-btn {
+  background: var(--ce-bg) !important;
+  color: var(--ce-text-weak) !important;
+  border: 1px solid var(--ce-border-strong) !important;
+}
+#fullscreen-wrapper.ce-full .toolbar button.ce-exit-btn:hover { color: var(--ce-err) !important; border-color: var(--ce-err) !important; }
+#fullscreen-wrapper.ce-full .toolbar button.ui.button:disabled { opacity: .6 !important; cursor: not-allowed; }
+
+.ce-font-size {
+  font-family: var(--ce-mono);
+  font-size: 11.5px;
+  color: var(--ce-text-weak);
+  min-width: 38px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* 全屏编辑器容器 */
+#fullscreen-wrapper.ce-full .editor-wrapper {
+  border: 1px solid var(--ce-border) !important;
+  border-radius: 8px 8px 0 0 !important;
+  background: var(--ce-bg);
+  min-height: 160px;
+}
+#fullscreen-wrapper.ce-full .editor-wrapper > #fullscreen-editor { flex: 1 1 auto; height: auto !important; }
+#fullscreen-wrapper.ce-full .ce-statusbar { border-radius: 0 0 8px 8px; }
+
+/* 全屏上传表单：折叠到状态栏下方，避免挤占编辑器 */
+#fullscreen-wrapper.ce-full .ce-upload {
+  margin-top: 8px !important;
+  display: flex !important;
+  align-items: center;
+  gap: 9px;
+  font-size: 12px;
+  color: var(--ce-text-mute);
+  flex-wrap: wrap;
+}
+#fullscreen-wrapper.ce-full .ce-upload .inline.fields { margin: 0 !important; }
+#fullscreen-wrapper.ce-full .ce-upload .field { margin: 0 !important; display: flex; align-items: center; gap: 8px; }
+#fullscreen-wrapper.ce-full .ce-upload label {
+  color: var(--ce-text-mute) !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  margin: 0 !important;
+  white-space: nowrap;
+}
+#fullscreen-wrapper.ce-full .ce-upload input[type=file] { font-size: 11.5px; color: var(--ce-text-weak); }
+
+/* 全屏运行结果面板：限高 + 内部滚动，编辑器不被挤没 */
+#fullscreen-wrapper.ce-full #fullscreen-run-code.ce-run {
+  flex: 0 1 auto !important;
+  max-height: 46% !important;
+  overflow-y: auto !important;
+  margin-top: 9px !important;
+  border-radius: 9px;
+}
+#fullscreen-wrapper.ce-full #fullscreen-run-code.ce-run .ui.bottom.attached.segment {
+  grid-template-columns: 1fr 1fr;
+}
+#fullscreen-wrapper.ce-full #fullscreen-run-code.ce-run textarea.run_code_stdin,
+#fullscreen-wrapper.ce-full #fullscreen-run-code.ce-run textarea.run_code_stdout {
+  max-height: 130px !important;
+}
+
+/* --------------------------------------------------------------------------
+   5. 快捷键帮助浮层
+   -------------------------------------------------------------------------- */
+
+.ce-help-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  background: rgba(10, 16, 24, .42);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  backdrop-filter: blur(2px);
+}
+.ce-help-card {
+  width: min(520px, 100%);
+  max-height: 82vh;
+  overflow-y: auto;
+  background: var(--ce-bg);
+  color: var(--ce-text);
+  border: 1px solid var(--ce-border);
+  border-radius: 14px;
+  box-shadow: 0 18px 60px rgba(0, 0, 0, .35);
+  padding: 20px 22px;
+}
+.ce-help-card h3 {
+  margin: 0 0 4px !important;
+  font-size: 17px !important;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ce-help-card .ce-help-sub { font-size: 12px; color: var(--ce-text-mute); margin-bottom: 14px; }
+.ce-help-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--ce-border);
+  font-size: 13px;
+}
+.ce-help-row:last-of-type { border-bottom: 0; }
+.ce-help-row span { color: var(--ce-text-weak); }
+.ce-help-row .ce-kbd {
+  border-color: var(--ce-border-strong);
+  background: var(--ce-surface-2);
+  color: var(--ce-text);
+  font-size: 11.5px;
+  padding: 5px 8px;
+}
+.ce-help-note {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--ce-surface);
+  border: 1px solid var(--ce-border);
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--ce-text-weak);
+}
+.ce-help-close {
+  margin-top: 16px !important;
+  width: 100%;
+  border-radius: 8px !important;
+}
+
+/* --------------------------------------------------------------------------
+   6. 响应式
+   -------------------------------------------------------------------------- */
+
+@media only screen and (max-width: 1100px) {
+  #editor-container.ce-layout > .thirteen.wide.stretched.column { height: 380px; }
+  #fullscreen-wrapper.ce-full .toolbar > .ui.selection.dropdown { min-width: 132px !important; }
+  #fullscreen-wrapper.ce-full .toolbar .ce-btn-label { display: none; }
+}
+
+@media only screen and (max-width: 767px) {
+  #fullscreen-wrapper.ce-full {
+    top: var(--oj-topbar-h, 50px) !important;
+    bottom: 0;
+    right: 0 !important;
+    border-radius: 0 !important;
+    border-left: 0 !important;
+    border-right: 0 !important;
+    flex-direction: column !important;
+  }
+  #fullscreen-wrapper.ce-full #fullscreen-problem {
+    width: 100% !important;
+    height: 40% !important;
+    border-right: 0 !important;
+    border-bottom: 1px solid var(--ce-border) !important;
+    padding: 12px !important;
+  }
+  #fullscreen-wrapper.ce-full > .resizer { display: none !important; }
+  #fullscreen-wrapper.ce-full #fullscreen-code { width: 100% !important; height: 60% !important; padding: 8px !important; }
+  #fullscreen-wrapper.ce-full .toolbar { padding: 6px 8px !important; gap: 5px !important; }
+  #fullscreen-wrapper.ce-full .toolbar > .ui.selection.dropdown { min-width: 116px !important; font-size: 11.5px !important; padding: 6px 8px !important; }
+  #fullscreen-wrapper.ce-full .toolbar button.ui.button { padding: 7px 9px !important; }
+  #fullscreen-wrapper.ce-full .toolbar .ce-btn-label,
+  #fullscreen-wrapper.ce-full .toolbar .ce-tb-label { display: none; }
+  #fullscreen-wrapper.ce-full .ce-statusbar { gap: 9px; font-size: 10.5px; }
+  #fullscreen-wrapper.ce-full .ce-statusbar .ce-sb-hint { display: none; }
+  #fullscreen-wrapper.ce-full #fullscreen-run-code.ce-run .ui.bottom.attached.segment {
+    grid-template-columns: 1fr !important;
+  }
+  #fullscreen-wrapper.ce-full #fullscreen-run-code.ce-run .ui.bottom.attached.segment > :nth-child(n) {
+    grid-column: 1 !important;
+    grid-row: auto !important;
+  }
+
+  #editor-container.ce-layout > .thirteen.wide.stretched.column { height: 330px; }
+  #editor-container.ce-layout #languages-menu.ui.menu { max-height: 92px !important; }
+  #submit_code > .ui.right.aligned.segment,
+  #submit_code > .ui.center.aligned.segment { justify-content: stretch; }
+  #submit_code > .ui.right.aligned.segment .ce-btn,
+  #submit_code > .ui.center.aligned.segment .ce-btn { flex: 1; justify-content: center; }
+  .ce-kbd { display: none; }
+  #run_code.ce-run .ui.bottom.attached.segment { grid-template-columns: 1fr !important; }
+  #run_code.ce-run .ui.bottom.attached.segment > :nth-child(n) {
+    grid-column: 1 !important;
+    grid-row: auto !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   7. v2 · 桌面极简重做（仅 >= 768px；手机端保持上一版设计，一行都不改）
+   参考 CSPOJ / 洛谷 / AcWing / DTOJ：一行细工具栏、编辑器占满可用高度、
+   纯色直角按钮、低对比边框。以下全部是覆盖式增量样式，不动 DOM 与业务逻辑。
+   -------------------------------------------------------------------------- */
+@media only screen and (min-width: 768px) {
+
+  /* ---- A. 主界面：收掉渐变 / 大圆角 / 徽标 / 阴影 / 位移动效 ---- */
+  h4.ui.top.attached.block.header.ce-toolbar,
+  #hide-buttons > .column > h4.ui.top.attached.block.header {
+    border-radius: 0 !important;
+    padding: 6px 12px !important;
+    min-height: 40px;
+    box-shadow: none !important;
+  }
+  h4.ce-toolbar .ce-toolbar-title { font-size: 13px; }
+  h4.ce-toolbar .ce-toolbar-title::before { font-size: 13px; opacity: .72; }
+  h4.ce-toolbar .ce-toolbar-sub { font-size: 11px; }
+  .ce-icon-btn.ui.button,
+  .ce-icon-btn.ui.icon.button { border-radius: 3px !important; padding: 5px 8px !important; }
+  .ce-icon-btn.ui.button:hover { transform: none !important; }
+
+  #editor-container.ce-layout > .three.wide.column { padding: 7px 12px 6px !important; }
+  #editor-container.ce-layout #languages-menu.ui.menu { max-height: 78px !important; gap: 5px !important; }
+  #editor-container.ce-layout #languages-menu.ui.menu > .item {
+    border-radius: 3px !important;
+    padding: 4px 9px !important;
+    box-shadow: none !important;
+  }
+  #editor-container.ce-layout #languages-menu.ui.menu > .item:hover { transform: none !important; }
+  #editor-container.ce-layout #languages-menu.ui.menu > .item.active {
+    background: #eaf4fc !important;
+    border-color: #2185d0 !important;
+    color: #1668aa !important;
+    box-shadow: none !important;
+  }
+  html.oj-dark #editor-container.ce-layout #languages-menu.ui.menu > .item.active,
+  body.dark-mode #editor-container.ce-layout #languages-menu.ui.menu > .item.active {
+    background: rgba(74, 168, 238, .18) !important;
+    border-color: #4aa8ee !important;
+    color: #8fcaf5 !important;
+  }
+  /* 站点自定义全局背景是 fixed + z-index:-10；Monaco 挂载前容器必须不透明，
+     否则会整片透出用户的背景大图，代码区几乎没法看。 */
+  #editor-container.ce-layout { background: var(--ce-bg) !important; }
+  #editor-container.ce-layout #editor.editor {
+    background: var(--ce-bg) !important;
+    border-radius: 0 !important;
+  }
+  #editor-container.ce-layout > .three.wide.column,
+  #editor-container.ce-layout > .ui.form,
+  #submit_code > .ui.right.aligned.segment,
+  #submit_code > .ui.center.aligned.segment,
+  h4.ui.top.attached.block.header.ce-toolbar,
+  #hide-buttons > .column > h4.ui.top.attached.block.header,
+  .ce-statusbar { background: var(--ce-surface) !important; }
+  #editor-container.ce-layout > .ui.form { padding: 6px 12px !important; }
+
+  #submit_code > .ui.right.aligned.segment,
+  #submit_code > .ui.center.aligned.segment {
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 8px 12px !important;
+  }
+  .ce-btn.ui.button {
+    border-radius: 3px !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    padding: 7px 14px !important;
+    box-shadow: none !important;
+  }
+  .ce-btn.ui.button:hover { transform: none !important; box-shadow: none !important; }
+  /* 测试 = 描边次级按钮；提交 = 唯一纯色主按钮（AcWing / CSPOJ 的做法） */
+  .ce-btn.ui.orange.button {
+    background: var(--ce-bg) !important;
+    color: #d9600f !important;
+    border: 1px solid #e0a26e !important;
+  }
+  .ce-btn.ui.orange.button:hover { background: #fff6ee !important; }
+  .ce-btn.ui.green.button {
+    background: #21a366 !important;
+    color: #fff !important;
+    border: 1px solid #21a366 !important;
+  }
+  .ce-btn.ui.green.button:hover { background: #1c8e58 !important; }
+  .ce-btn.ui.button .ce-kbd { display: none !important; }
+  html.oj-dark .ce-btn.ui.orange.button,
+  body.dark-mode .ce-btn.ui.orange.button {
+    background: transparent !important; color: #f0a262 !important; border-color: #7a5c3c !important;
+  }
+  html.oj-dark .ce-btn.ui.orange.button:hover,
+  body.dark-mode .ce-btn.ui.orange.button:hover { background: rgba(240, 162, 98, .10) !important; }
+  html.oj-dark .ce-btn.ui.green.button,
+  body.dark-mode .ce-btn.ui.green.button { background: #218c58 !important; border-color: #218c58 !important; }
+
+  .ce-statusbar { border-radius: 0 !important; padding: 3px 10px; min-height: 24px; gap: 11px; }
+  .ce-statusbar .ce-sb-hint .ce-kbd {
+    border: 0 !important; background: transparent !important; padding: 0 !important;
+    color: inherit !important; font: inherit !important; opacity: .85;
+  }
+
+  /* ---- B. 全屏：真正铺满，代码区拿回被装饰吃掉的空间 ---- */
+  /* 盖住左侧 184px 主导航：参考站点的全屏 IDE 都只剩顶栏 + 内容区。
+     不用 !important 固定 width，保证 resizer 拖动仍生效。 */
+  #fullscreen-wrapper.ce-full {
+    top: var(--oj-topbar-h, 50px) !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: auto !important;
+    height: auto !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    /* 主导航 .oj-sider 是 z-index:890，原容器只有 100，铺满后会被侧栏压住题面左侧。
+       顶栏 900 仍保留（容器从 topbar 下方开始），帮助浮层 3000 在其上。 */
+    z-index: 1200 !important;
+  }
+  #fullscreen-wrapper.ce-full #fullscreen-problem { width: 44%; padding: 14px 18px !important; }
+  #fullscreen-wrapper.ce-full #fullscreen-code { width: 56%; padding: 6px 10px 8px !important; }
+  #fullscreen-wrapper.ce-full > .resizer { width: 5px !important; }
+
+  /* 工具栏压回一行：下拉变窄、去掉字号标签与快捷键徽标、按钮收紧 */
+  #fullscreen-wrapper.ce-full .toolbar {
+    flex-wrap: nowrap !important;
+    padding: 4px 6px !important;
+    margin-bottom: 5px !important;
+    gap: 6px !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--ce-border) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    min-height: 36px;
+  }
+  #fullscreen-wrapper.ce-full .toolbar > .ce-tb-group { flex: 0 0 auto; gap: 5px; }
+  #fullscreen-wrapper.ce-full .toolbar > .ce-tb-right { margin-left: auto; }
+  #fullscreen-wrapper.ce-full .toolbar > .ui.selection.dropdown {
+    min-width: 104px !important;
+    padding: 5px 7px !important;
+    border-radius: 3px !important;
+    font-size: 12px !important;
+  }
+  #fullscreen-wrapper.ce-full .toolbar > .ui.selection.dropdown#fullscreen-language-select {
+    min-width: 148px !important;
+  }
+  #fullscreen-wrapper.ce-full .toolbar button.ui.button {
+    padding: 5px 9px !important;
+    border-radius: 3px !important;
+    font-size: 12px !important;
+    gap: 4px;
+  }
+  #fullscreen-wrapper.ce-full .toolbar button.ui.button:hover { transform: none !important; }
+  #fullscreen-wrapper.ce-full .toolbar .ce-btn-label { font-weight: 500; }
+  #fullscreen-wrapper.ce-full .toolbar .ce-tb-label,
+  #fullscreen-wrapper.ce-full .toolbar .ce-kbd { display: none !important; }
+  #fullscreen-wrapper.ce-full .toolbar button.ce-run-btn {
+    background: var(--ce-bg) !important; color: #d9600f !important;
+    border: 1px solid #e0a26e !important;
+  }
+  #fullscreen-wrapper.ce-full .toolbar button.ce-submit-btn {
+    background: #21a366 !important; border: 1px solid #21a366 !important;
+  }
+  #fullscreen-wrapper.ce-full.dark-mode .toolbar button.ce-run-btn {
+    background: transparent !important; color: #f0a262 !important; border-color: #7a5c3c !important;
+  }
+  #fullscreen-wrapper.ce-full.dark-mode .toolbar button.ce-submit-btn {
+    background: #218c58 !important; border-color: #218c58 !important;
+  }
+
+  /* 编辑器直角 + 状态栏一行；上传区被 JS 并入状态栏后零额外高度 */
+  #fullscreen-wrapper.ce-full .editor-wrapper {
+    border-radius: 0 !important;
+    border: 1px solid var(--ce-border) !important;
+    min-height: 0;
+  }
+  #fullscreen-wrapper.ce-full .ce-statusbar {
+    flex-wrap: nowrap !important;
+    gap: 9px;
+    padding: 2px 8px;
+    min-height: 23px;
+    font-size: 10.5px;
+    border-radius: 0 !important;
+    overflow: hidden;
+  }
+  #fullscreen-wrapper.ce-full .ce-statusbar .ce-sb-hint { display: none !important; }
+  #fullscreen-wrapper.ce-full .ce-statusbar .ce-upload.ce-upload-inline {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 5px;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    font-size: 10.5px;
+    flex: 0 0 auto;
+  }
+  #fullscreen-wrapper.ce-full .ce-statusbar .ce-upload-inline label { display: none !important; }
+  #fullscreen-wrapper.ce-full .ce-statusbar .ce-upload-inline .field { margin: 0 !important; }
+  #fullscreen-wrapper.ce-full .ce-statusbar .ce-upload-inline input[type=file] {
+    font-size: 10.5px; max-width: 130px; color: var(--ce-text-mute);
+  }
+  /* JS 未接管时的兜底：上传区也压成窄条 */
+  #fullscreen-wrapper.ce-full #fullscreen-code > .ce-upload {
+    margin: 0 !important; padding: 2px 8px; min-height: 24px;
+    border: 1px solid var(--ce-border); border-top: 0; border-radius: 0;
+    background: var(--ce-surface); font-size: 11px;
+  }
+  #fullscreen-wrapper.ce-full #fullscreen-run-code.ce-run {
+    max-height: 36% !important;
+    margin-top: 5px !important;
+    border-radius: 0 !important;
+  }
+}
+
+/* 窄桌面：进一步收窄下拉并把代码侧再放宽，保证工具栏仍是一行 */
+@media only screen and (min-width: 768px) and (max-width: 1100px) {
+  #fullscreen-wrapper.ce-full .toolbar > .ui.selection.dropdown { min-width: 92px !important; }
+  #fullscreen-wrapper.ce-full .toolbar > .ui.selection.dropdown#fullscreen-language-select { min-width: 118px !important; }
+  #fullscreen-wrapper.ce-full #fullscreen-problem { width: 40%; }
+  #fullscreen-wrapper.ce-full #fullscreen-code { width: 60%; }
+}
+
+/* --------------------------------------------------------------------------
+   8. v3 · 桌面：语言下拉（与全屏同款） + 代码框撑满
+   仅 >= 768px 生效；手机端保持上一版设计，一行都不改。
+   -------------------------------------------------------------------------- */
+@media only screen and (min-width: 768px) {
+  #editor-container.ce-layout.ce-lang-dropdown > .three.wide.column {
+    display: flex !important;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 5px 12px !important;
+  }
+  /* 保留 DOM：全屏下拉、submit_code()、Monaco 都还要读 #languages-menu .item */
+  #editor-container.ce-layout.ce-lang-dropdown #languages-menu.ui.menu {
+    display: none !important;
+  }
+  #editor-container.ce-layout.ce-lang-dropdown #ce-language-select.ui.selection.dropdown {
+    flex: 0 0 auto;
+    min-width: 210px !important;
+    max-width: 300px;
+    padding: 6px 10px !important;
+    border: 1px solid var(--ce-border-strong) !important;
+    border-radius: 3px !important;
+    background: var(--ce-bg) !important;
+    color: var(--ce-text) !important;
+    font-size: 12.5px !important;
+    box-shadow: none !important;
+  }
+  #editor-container.ce-layout.ce-lang-dropdown #ce-language-select > .text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #editor-container.ce-layout.ce-lang-dropdown #ce-language-select > .menu {
+    max-height: 330px !important;
+    overflow-y: auto !important;
+    background: var(--ce-bg) !important;
+    border-color: var(--ce-border) !important;
+    border-radius: 3px !important;
+  }
+  #editor-container.ce-layout.ce-lang-dropdown #ce-language-select > .menu > .item {
+    font-size: 12.5px !important;
+    color: var(--ce-text) !important;
+    border-color: var(--ce-border) !important;
+    padding: 7px 11px !important;
+    white-space: nowrap;
+  }
+  #editor-container.ce-layout.ce-lang-dropdown #ce-language-select > .menu > .item[data-run="1"]::after {
+    content: '可运行';
+    float: right;
+    margin-left: 16px;
+    font-size: 10px;
+    color: #21a366;
+    opacity: .9;
+  }
+  .ce-lang-hint {
+    font-size: 11.5px;
+    color: var(--ce-text-mute);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ce-lang-hint i.icon { margin-right: 3px; opacity: .75; }
+
+  html.oj-dark #ce-language-select.ui.selection.dropdown,
+  body.dark-mode #ce-language-select.ui.selection.dropdown {
+    background: #2b3136 !important;
+    color: #e8edf2 !important;
+    border-color: #5a656e !important;
+  }
+  html.oj-dark #ce-language-select > .menu,
+  body.dark-mode #ce-language-select > .menu { background: #2b3136 !important; }
+  html.oj-dark #ce-language-select > .menu > .item,
+  body.dark-mode #ce-language-select > .menu > .item {
+    color: #e8edf2 !important;
+    border-color: #454f57 !important;
+  }
+  html.oj-dark .ce-lang-hint,
+  body.dark-mode .ce-lang-hint { color: #aab4bd !important; }
+}
